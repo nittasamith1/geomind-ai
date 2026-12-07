@@ -120,7 +120,7 @@ pip install -r requirements.txt
 
 # Copy and edit environment configuration
 copy .env.example .env
-# Edit .env — set GCP_PROJECT_ID=your-project-id
+# Edit .env — set GCP_PROJECT_ID=your-project-id and GEMINI_API_KEY=your-gemini-api-key
 ```
 
 ### Run the ML Pipeline (trains models locally):
@@ -182,7 +182,7 @@ gcloud run deploy geomind-api \
     --cpu 1 \
     --min-instances 0 \
     --max-instances 10 \
-    --set-env-vars "ENVIRONMENT=production,GCP_PROJECT_ID=geomind-ai" \
+    --set-env-vars "ENVIRONMENT=production,GCP_PROJECT_ID=geomind-ai,LLM_MODEL=gemini-3.5-flash-lite,GEMINI_API_KEY=YOUR_GEMINI_API_KEY" \
     --project geomind-ai
 ```
 

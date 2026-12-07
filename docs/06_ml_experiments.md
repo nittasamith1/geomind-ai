@@ -15,6 +15,8 @@ We evaluate three classical Machine Learning paradigms trained purely on context
 
 ## 2. Empirical Benchmark Leaderboard
 
+![Chronological Train-Val-Test Split](images/split_visualization.png)
+
 All evaluations performed on chronological, non-overlapping train ($70\%$), validation ($15\%$), and test ($15\%$) splits from the Metro Interstate dataset:
 
 | Model | Paradigm | Val MAE (veh/hr) | Val RMSE (veh/hr) | Val $R^2$ | Test MAE (veh/hr) | Test RMSE (veh/hr) | Test $R^2$ | Training Time |
@@ -23,6 +25,8 @@ All evaluations performed on chronological, non-overlapping train ($70\%$), vali
 | 🌲 **Random Forest** | Bagged Decision Trees | 281.27 | 429.56 | 0.9522 | 251.86 | 416.79 | 0.9557 | 2.20s |
 | 📈 **Ridge Regression** | Regularized Linear | 796.56 | 1,017.90 | 0.7319 | 791.73 | 999.63 | 0.7450 | **0.07s** |
 | 📊 **Unconditional Mean** | Statistical Baseline | 1,723.00 | 1,968.55 | -0.0044 | 1,735.79 | 1,980.81 | -0.0033 | 0.00s |
+
+![Model Benchmark Comparison](images/evaluation_benchmark.png)
 
 ---
 

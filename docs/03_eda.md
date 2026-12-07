@@ -5,6 +5,8 @@ This document synthesizes the exploratory analysis conducted on 40,575 hourly tr
 
 Rather than generating descriptive plots without a clear scientific hypothesis, every analysis is structured to answer a specific research question relevant to building predictive forecasting models.
 
+![Exploratory Data Analysis Charts](images/eda_charts.png)
+
 ---
 
 ## 2. Statistical Findings & Empirical Evidence

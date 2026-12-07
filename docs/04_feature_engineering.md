@@ -55,6 +55,8 @@ This guarantees seamless continuity across midnight, weekly transitions, and sea
 
 ## 3. Preprocessing Pipeline & Production Artifacts
 
+![Preprocessing & Feature Pipeline](images/preprocessing_pipeline.png)
+
 Implemented in `src/data_preprocessing.py`:
 1. **ColumnTransformer:**
    - **Numeric Features (~33):** Scaled via `StandardScaler` (zero mean, unit variance).

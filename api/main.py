@@ -31,6 +31,7 @@ from api.storage_client import (
     get_storage_bucket, list_storage_files,
     sync_local_models_to_storage, export_predictions_to_storage,
 )
+from api.ai_routes import router as ai_router
 
 APP_VERSION = "5.0.0"
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development" if os.name == "nt" else "production")
@@ -83,6 +84,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# AI Routes
+app.include_router(ai_router)
 
 # Serve static frontend
 frontend_dir = BASE_DIR / "frontend"

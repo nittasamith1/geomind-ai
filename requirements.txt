@@ -17,10 +17,17 @@ slowapi==0.1.9
 joblib==1.4.2
 
 # Utilities
-pydantic==2.7.1
+pydantic==2.12.5
 python-dotenv==1.0.1
 
 # Firebase / Google Cloud
 firebase-admin==6.5.0
 google-cloud-firestore==2.16.0
 google-cloud-storage==2.16.0
+
+# Generative AI, Explainability & Agentic Orchestration
+google-genai>=2.18.0
+langchain>=1.5.0
+langchain-core>=1.8.0
+langgraph>=1.2.0
+shap==0.46.0
