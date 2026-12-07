@@ -17,15 +17,20 @@ import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
+from dotenv import load_dotenv
 
 from src.logger import logger
+from api.firestore_client import init_firebase_app
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-_bucket_name = os.getenv(
-    "FIREBASE_STORAGE_BUCKET",
-    os.getenv("GCP_STORAGE_BUCKET", "geomind---ai.firebasestorage.app")
+load_dotenv(BASE_DIR / ".env")
+
+_bucket_name = (
+    os.getenv("FIREBASE_STORAGE_BUCKET")
+    or os.getenv("GCP_STORAGE_BUCKET")
+    or "geomind---ai.firebasestorage.app"
 )
-_gcp_project = os.getenv("GCP_PROJECT_ID", "geomind---ai")
+_gcp_project = os.getenv("GCP_PROJECT_ID") or os.getenv("FIREBASE_PROJECT_ID") or "geomind---ai"
 
 MIRROR_ROOT = BASE_DIR / "data" / "firebase_storage" / _bucket_name
 MANIFEST_FILE = MIRROR_ROOT / "_manifest.json"
@@ -59,43 +64,22 @@ def get_storage_bucket() -> Tuple[Optional[Any], str]:
     if _storage_mode is not None:
         return _storage_bucket, _storage_mode
 
-    # Attempt to initialize Firebase Admin with credentials if available
-    try:
-        import firebase_admin
-        from firebase_admin import credentials, storage
-
-        if not firebase_admin._apps:
-            # Check for service account file
-            cred_file = os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or os.getenv("FIREBASE_SERVICE_ACCOUNT_KEY")
-            for candidate in [cred_file, str(BASE_DIR / "serviceAccountKey.json"), str(BASE_DIR / "firebase-key.json")]:
-                if candidate and Path(candidate).exists():
-                    cred = credentials.Certificate(candidate)
-                    firebase_admin.initialize_app(cred, {
-                        "projectId": _gcp_project,
-                        "storageBucket": _bucket_name,
-                    })
-                    break
+    ok, notice = init_firebase_app()
+    if ok:
+        try:
+            from firebase_admin import storage
+            bucket = storage.bucket(_bucket_name)
+            if bucket and bucket.exists():
+                _storage_bucket = bucket
+                _storage_mode = "cloud"
+                logger.info(f"Connected to live Firebase Cloud Storage bucket: {_bucket_name}")
+                return _storage_bucket, _storage_mode
             else:
-                try:
-                    cred = credentials.ApplicationDefault()
-                    firebase_admin.initialize_app(cred, {
-                        "projectId": _gcp_project,
-                        "storageBucket": _bucket_name,
-                    })
-                except Exception:
-                    firebase_admin.initialize_app(options={"storageBucket": _bucket_name})
-
-        bucket = storage.bucket(_bucket_name)
-        # Test if bucket is actually accessible
-        if bucket and bucket.exists():
-            _storage_bucket = bucket
-            _storage_mode = "cloud"
-            logger.info(f"Connected to live Firebase Cloud Storage bucket: {_bucket_name}")
-            return _storage_bucket, _storage_mode
-        else:
-            logger.info(f"Live bucket {_bucket_name} not directly reachable; using Firebase Storage Mirror.")
-    except Exception as e:
-        logger.info(f"Firebase Cloud Storage live connect: {e}; falling back to cloud mirror.")
+                logger.info(f"Live bucket {_bucket_name} not directly reachable; using Firebase Storage Mirror.")
+        except Exception as e:
+            logger.info(f"Firebase Cloud Storage live connect: {e}; falling back to cloud mirror.")
+    else:
+        logger.info(f"Firebase Cloud Storage live connect: {notice}; falling back to cloud mirror.")
 
     _storage_mode = "mirror"
     MIRROR_ROOT.mkdir(parents=True, exist_ok=True)

@@ -1752,6 +1752,8 @@
             : '';
         }
         checkBackendHealth();
+        checkAiStatus();
+        updateStorageStatus();
       }
     }
 
@@ -2272,7 +2274,7 @@
 
     async function checkAiStatus() {
       try {
-        const res = await fetch('/ai/status');
+        const res = await fetch(`${API_BASE}/ai/status`);
         if (res.ok) {
           const data = await res.json();
           const pill = document.getElementById('aiStatusPill');
@@ -2338,7 +2340,7 @@
       sendIcon.textContent = '⏳';
 
       try {
-        const res = await fetch('/ai/chat', {
+        const res = await fetch(`${API_BASE}/ai/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2432,7 +2434,7 @@
       const holiday = document.getElementById('holidaySelect').value || 'None';
 
       try {
-        const res = await fetch('/ai/explain', {
+        const res = await fetch(`${API_BASE}/ai/explain`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2571,7 +2573,7 @@
       };
 
       try {
-        const res = await fetch('/ai/scenario', {
+        const res = await fetch(`${API_BASE}/ai/scenario`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ scenario_a: scenarioA, scenario_b: scenarioB })
@@ -2623,7 +2625,7 @@
       icon.textContent = '⏳';
 
       try {
-        const res = await fetch('/ai/report?limit=200');
+        const res = await fetch(`${API_BASE}/ai/report?limit=200`);
         const data = await res.json();
         if (res.ok && data.status === 'success') {
           let formatted = data.report_markdown

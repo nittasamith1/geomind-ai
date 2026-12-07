@@ -5,6 +5,7 @@ from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from dotenv import load_dotenv
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, status
@@ -18,6 +19,7 @@ from slowapi.errors import RateLimitExceeded
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+load_dotenv(BASE_DIR / ".env")
 
 from src.logger import logger
 from api.schemas import (
@@ -283,6 +285,18 @@ async def get_analytics():
             "uptime_seconds": round(time.time() - _START_TIME, 1),
             "predictions_this_session": _total_predictions,
         },
+    }
+
+
+# ── Firebase Status ───────────────────────────────────────────────────────────
+@app.get("/firebase/status", tags=["Firebase"])
+async def firebase_status():
+    """Report live Cloud Firestore and Firebase Cloud Storage connectivity."""
+    from api.firestore_client import get_firestore_status
+    from api.storage_client import get_storage_status
+    return {
+        "firestore": get_firestore_status(),
+        "storage": get_storage_status(),
     }
 
 

@@ -87,8 +87,14 @@ def test_system():
     print(f"       Average volume: {an_data['avg_volume_veh_hr']} veh/hr | Avg Latency: {an_data['avg_inference_ms']}ms")
     assert an_data["total_predictions"] > 0
 
-    # 5. Firebase Storage Status
-    print("\n[5/13] Testing /storage/status ...")
+    # 5. Firebase Status & Storage Status
+    print("\n[5/13] Testing /firebase/status and /storage/status ...")
+    rfb = client.get("/firebase/status")
+    assert rfb.status_code == 200, f"Firebase status failed: {rfb.text}"
+    fb_data = rfb.json()
+    assert "firestore" in fb_data and "storage" in fb_data
+    print(f"       Firestore Mode: {fb_data['firestore']['mode']} (project={fb_data['firestore']['project']})")
+
     r = client.get("/storage/status")
     assert r.status_code == 200, f"Storage status failed: {r.text}"
     st_data = r.json()

@@ -132,14 +132,24 @@ python run_pipeline.py
 ### Start the API locally:
 
 ```powershell
-# Set PORT for local (Cloud Run uses 8080 by default)
-$env:PORT = "8080"
-python -m uvicorn api.main:app --host 0.0.0.0 --port 8080
+# Recommended (loads .env and auto-falls back from 8080 -> 8000 if 8080 is in use)
+python main.py
 ```
 
-- 🌐 **Web Interface:** http://localhost:8080
-- 📖 **Swagger Docs:** http://localhost:8080/docs
-- 🩺 **Health Check:** http://localhost:8080/health
+Or specify a port explicitly:
+```powershell
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+- 🌐 **Web Interface:** http://localhost:8000
+- 📖 **Swagger Docs:** http://localhost:8000/docs
+- 🩺 **Health Check:** http://localhost:8000/health
+- 🔥 **Firebase Connectivity Status:** http://localhost:8000/firebase/status
+
+### Connect Local Backend Live to Cloud Firestore (`geomind---ai`):
+1. Open [Firebase Console → Project Settings → Service Accounts](https://console.firebase.google.com/project/geomind---ai/settings/serviceaccounts/adminsdk) and click **Generate new private key**.
+2. Save the downloaded JSON file in the `GeoMind/` root (e.g. `serviceAccountKey.json` or the default `*firebase-adminsdk*.json` filename — both are `.gitignore`d automatically), **or** run `gcloud auth application-default login` using the Firebase project owner account.
+3. Restart the backend and verify `GET /firebase/status` reports `"mode": "cloud"` for Firestore. *(Note: Firebase Cloud Storage bucket provisioning requires the Blaze plan on Firebase; until enabled, GeoMind automatically persists Storage exports locally under `data/firebase_storage/`.)*
 
 ---
 

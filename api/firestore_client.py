@@ -2,8 +2,10 @@
 Firestore & Telemetry Client for GeoMind Traffic Forecasting API.
 
 Manages prediction telemetry logs:
+- Loads environment settings from .env automatically.
+- Initializes Firebase Admin SDK cleanly via Service Account JSON or ADC.
 - Writes predictions to Google Cloud Firestore when cloud credentials are present.
-- Maintains persistent local telemetry mirror (data/telemetry_predictions.json) for 100% offline & demo reliability.
+- Maintains persistent local telemetry mirror (data/telemetry_predictions.json) for offline reliability.
 - Provides unified `fetch_prediction_records()` for Analytics and Firebase Storage CSV exports.
 """
 
@@ -12,52 +14,132 @@ import json
 import asyncio
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+from dotenv import load_dotenv
 
 from src.logger import logger
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
 TELEMETRY_FILE = BASE_DIR / "data" / "telemetry_predictions.json"
 
 _firestore_client = None
+_firebase_init_notice: Optional[str] = None
 _firestore_collection = os.getenv("FIRESTORE_COLLECTION", "predictions")
-_gcp_project = os.getenv("GCP_PROJECT_ID", "geomind---ai")
-_storage_bucket = os.getenv("FIREBASE_STORAGE_BUCKET", "geomind---ai.firebasestorage.app")
+_gcp_project = os.getenv("GCP_PROJECT_ID") or os.getenv("FIREBASE_PROJECT_ID") or "geomind---ai"
+_storage_bucket = (
+    os.getenv("FIREBASE_STORAGE_BUCKET")
+    or os.getenv("GCP_STORAGE_BUCKET")
+    or "geomind---ai.firebasestorage.app"
+)
+
+
+def _find_service_account_file() -> Optional[str]:
+    """Locate a Firebase/GCP service account JSON key from env or workspace root."""
+    candidates: List[str] = []
+    for env_key in ("GOOGLE_APPLICATION_CREDENTIALS", "FIREBASE_SERVICE_ACCOUNT_KEY"):
+        val = os.getenv(env_key, "").strip()
+        if val:
+            candidates.append(val)
+
+    candidates.extend([
+        str(BASE_DIR / "serviceAccountKey.json"),
+        str(BASE_DIR / "firebase-key.json"),
+    ])
+    for match in sorted(BASE_DIR.glob("*firebase-adminsdk*.json")):
+        candidates.append(str(match))
+
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return candidate
+    return None
+
+
+def init_firebase_app() -> Tuple[bool, Optional[str]]:
+    """
+    Initialize the shared Firebase Admin app if valid credentials (service account or ADC) exist.
+    Returns (is_initialized, notice_if_unavailable).
+    """
+    global _firebase_init_notice
+    try:
+        import firebase_admin
+        from firebase_admin import credentials
+
+        if firebase_admin._apps:
+            return True, None
+
+        opts = {
+            "projectId": _gcp_project,
+            "storageBucket": _storage_bucket,
+        }
+
+        cert_path = _find_service_account_file()
+        if cert_path:
+            cred = credentials.Certificate(cert_path)
+            firebase_admin.initialize_app(cred, opts)
+            _firebase_init_notice = None
+            logger.info(f"Firebase Admin initialized via service account ({Path(cert_path).name}).")
+            return True, None
+
+        # Verify Application Default Credentials exist before initializing default app
+        import google.auth
+        adc_creds, adc_project = google.auth.default()
+        if adc_creds:
+            if adc_project and not os.getenv("GCP_PROJECT_ID"):
+                opts["projectId"] = adc_project
+            cred = credentials.ApplicationDefault()
+            firebase_admin.initialize_app(cred, opts)
+            _firebase_init_notice = None
+            logger.info(f"Firebase Admin initialized via Application Default Credentials (project={opts['projectId']}).")
+            return True, None
+
+    except Exception as e:
+        _firebase_init_notice = str(e)
+        logger.info(f"Firestore client notice: {e}; using local telemetry mirror.")
+        return False, _firebase_init_notice
+
+    _firebase_init_notice = "No Firebase service account or ADC credentials found."
+    return False, _firebase_init_notice
 
 
 def _get_firestore_client():
-    global _firestore_client
+    global _firestore_client, _firebase_init_notice
     if _firestore_client is not None:
         return _firestore_client
 
+    ok, notice = init_firebase_app()
+    if not ok:
+        _firebase_init_notice = notice
+        return None
+
     try:
-        import firebase_admin
-        from firebase_admin import credentials, firestore
-
-        if not firebase_admin._apps:
-            opts = {
-                "projectId": _gcp_project,
-                "storageBucket": _storage_bucket,
-            }
-            cred_file = os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or os.getenv("FIREBASE_SERVICE_ACCOUNT_KEY")
-            for candidate in [cred_file, str(BASE_DIR / "serviceAccountKey.json"), str(BASE_DIR / "firebase-key.json")]:
-                if candidate and Path(candidate).exists():
-                    cred = credentials.Certificate(candidate)
-                    firebase_admin.initialize_app(cred, opts)
-                    break
-            else:
-                try:
-                    cred = credentials.ApplicationDefault()
-                    firebase_admin.initialize_app(cred, opts)
-                except Exception:
-                    firebase_admin.initialize_app(options=opts)
-
+        from firebase_admin import firestore
         _firestore_client = firestore.client()
         logger.info(f"Firestore client initialised (project={_gcp_project})")
         return _firestore_client
     except Exception as e:
+        _firebase_init_notice = str(e)
         logger.info(f"Firestore client notice: {e}; using local telemetry mirror.")
         return None
+
+
+def get_firestore_status() -> Dict[str, Any]:
+    """Return live connectivity status for Cloud Firestore."""
+    db = _get_firestore_client()
+    mode = "cloud" if db is not None else "mirror"
+    return {
+        "status": "connected",
+        "mode": mode,
+        "is_cloud_live": db is not None,
+        "project": _gcp_project,
+        "collection": _firestore_collection,
+        "credentials_source": (
+            "service_account" if _find_service_account_file()
+            else ("adc" if db is not None else "none")
+        ),
+        "notice": None if db is not None else _firebase_init_notice,
+    }
 
 
 def _load_local_telemetry() -> List[Dict[str, Any]]:
@@ -72,7 +154,6 @@ def _load_local_telemetry() -> List[Dict[str, Any]]:
 
 def _save_local_telemetry(records: List[Dict[str, Any]]) -> None:
     TELEMETRY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    # Retain the most recent 500 records
     records = records[-500:]
     try:
         with open(TELEMETRY_FILE, "w", encoding="utf-8") as f:
@@ -84,14 +165,12 @@ def _save_local_telemetry(records: List[Dict[str, Any]]) -> None:
 def _generate_seed_records() -> List[Dict[str, Any]]:
     """Seed initial records for analytics if database is completely new."""
     models = ["xgboost", "random_forest", "ridge_regression"]
-    levels = ["Low", "Moderate", "High", "Very High"]
     now = datetime.now(timezone.utc)
     seeds = []
     import random
     for i in range(24):
         dt = now - timedelta(hours=23 - i)
         hr = dt.hour
-        # Diurnal rush pattern
         is_rush = hr in (7, 8, 9, 16, 17, 18)
         base_vol = 4500 if is_rush else (900 if hr in (1, 2, 3, 4) else 2600)
         vol = max(350, int(base_vol + random.randint(-400, 500)))
@@ -140,12 +219,10 @@ async def log_prediction_to_firestore(
         },
     }
 
-    # Always persist to local telemetry file
     local_records = _load_local_telemetry()
     local_records.append(record)
     _save_local_telemetry(local_records)
 
-    # If cloud Firestore is available, write to Firestore
     db = _get_firestore_client()
     if db:
         def _write():
@@ -186,10 +263,9 @@ def fetch_prediction_records(limit: int = 200) -> List[Dict[str, Any]]:
 
     if not records:
         records = _load_local_telemetry()
-        records.reverse()  # most recent first
+        records.reverse()
 
     if not records:
-        # Generate initial seed so analytics is immediately rich and interactive
         seeds = _generate_seed_records()
         _save_local_telemetry(seeds)
         seeds.reverse()
