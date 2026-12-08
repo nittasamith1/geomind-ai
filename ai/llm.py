@@ -1,9 +1,8 @@
 """
 GeoMind AI — LLM Provider & LangChain Integration.
 
-Manages connection to Google Gemini API using the official google-genai SDK,
-wrapped into a LangChain-compatible BaseChatModel for seamless prompt pipelining.
-Includes model fallback and deterministic offline fallback for restricted networks.
+Wraps the official google-genai SDK in a LangChain BaseChatModel with
+automatic model fallback and deterministic offline resilience.
 """
 
 import asyncio
@@ -23,8 +22,7 @@ from langchain_core.outputs import ChatResult, ChatGeneration
 
 from src.logger import logger
 
-# Load .env if present
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 DEFAULT_MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
@@ -42,7 +40,7 @@ def get_api_key() -> Optional[str]:
 
 
 def is_llm_configured() -> bool:
-    """Check if a Gemini API key is configured."""
+    """Return True if a usable Gemini API key is configured."""
     key = get_api_key()
     return bool(key and key.strip() and key not in ("YOUR_GEMINI_API_KEY", "your_gemini_api_key_here"))
 
@@ -81,10 +79,7 @@ class GeminiChatModel(BaseChatModel):
         return "google_gemini"
 
     def _generate_offline_fallback(self, query: str) -> str:
-        """
-        Provides intelligent domain responses for standard queries when running offline
-        or when Gemini API cannot be reached.
-        """
+        """Return deterministic domain intelligence when running offline or unreachable."""
         q = query.lower()
         status_note = (
             "*(Note: Live Gemini endpoint could not be reached from this network; serving deterministic domain intelligence.)*"
@@ -101,7 +96,7 @@ class GeminiChatModel(BaseChatModel):
                 "• **Meteorological Amplifiers:** Rain or snow during morning hours increases braking headway, reducing roadway capacity by 15%–20%.\n\n"
                 f"{status_note}"
             )
-        elif "best model" in q or "xgboost" in q or "random forest" in q or "accuracy" in q or "performance" in q:
+        if "best model" in q or "xgboost" in q or "random forest" in q or "accuracy" in q or "performance" in q or "mae" in q:
             return (
                 "**GeoMind Model Performance Benchmark**\n\n"
                 "• **Top Performer: XGBoost Regressor**\n"
@@ -111,25 +106,24 @@ class GeminiChatModel(BaseChatModel):
                 "• **Random Forest:** Strong non-linear capture (Test R²=0.9557, MAE=251.86 veh/hr), higher memory footprint.\n"
                 "• **Ridge Regression:** Fast linear baseline (Test R²=0.7450, MAE=791.73 veh/hr), proving temporal-weather dynamics are non-linear."
             )
-        elif "rain" in q or "weather" in q or "snow" in q:
+        if "rain" in q or "weather" in q or "snow" in q or "holiday" in q:
             return (
-                "**Meteorological Impact Analysis**\n\n"
+                "**Meteorological & Holiday Impact Analysis**\n\n"
                 "• **Precipitation Effect:** Active rain reduces free-flow speeds and increases vehicle spacing.\n"
                 "• **Volume vs Speed:** Traffic volume demand remains high during commute hours, but bottleneck throughput drops, resulting in longer congestion queues.\n"
-                "• **Snow Hazards:** Road conditions shifting from 'Dry / Normal' to 'Snow / Ice Covered' trigger safe speed reductions and elevated congestion indices."
+                "• **Holidays & Snow:** Federal holidays eliminate typical weekday morning rush spikes, while snow shifts demand downward due to hazardous driving conditions."
             )
-        else:
-            return (
-                "**GeoMind AI Traffic Assistant**\n\n"
-                f"I received your query: *\"{query}\"*\n\n"
-                "GeoMind forecasts urban traffic using our trained **XGBoost engine** ($R^2=0.9570$, MAE=243.22 veh/hr) "
-                "from temporal signals (hour, day, holiday) and weather data (temperature, rain, clouds).\n\n"
-                "You can ask me:\n"
-                "1. *Why is traffic high during morning rush hours?*\n"
-                "2. *Which ML model performs best in GeoMind?*\n"
-                "3. *How does rainfall impact highway capacity?*\n\n"
-                f"{status_note}"
-            )
+        return (
+            "**GeoMind AI Traffic Assistant**\n\n"
+            f"I received your query: *\"{query}\"*\n\n"
+            "GeoMind forecasts urban traffic using our trained **XGBoost engine** ($R^2=0.9570$, MAE=243.22 veh/hr) "
+            "from temporal signals (hour, day, holiday) and weather data (temperature, rain, clouds).\n\n"
+            "You can ask me:\n"
+            "1. *Why is traffic high during morning rush hours?*\n"
+            "2. *Which ML model performs best in GeoMind?*\n"
+            "3. *How does rainfall impact highway capacity?*\n\n"
+            f"{status_note}"
+        )
 
     def _call_gemini_raw(
         self,
@@ -177,7 +171,6 @@ class GeminiChatModel(BaseChatModel):
                     return text
             except Exception as e:
                 err_str = str(e)
-                # Try next model if 404/NOT_FOUND, otherwise log and abort fallback loop on network/auth block
                 if "404" in err_str or "NOT_FOUND" in err_str:
                     logger.warning(f"Gemini model '{candidate_model}' unavailable (404). Trying fallback model...")
                     continue
@@ -194,9 +187,7 @@ class GeminiChatModel(BaseChatModel):
         run_manager: Optional[Any] = None,
         **kwargs: Any,
     ) -> ChatResult:
-        """
-        Execute generation against Gemini API or fallback safely if offline/unconfigured.
-        """
+        """Execute generation against Gemini API or fallback safely if offline/unconfigured."""
         system_instructions = []
         user_parts = []
         last_user_query = ""
@@ -242,10 +233,7 @@ def synthesize_with_gemini(
     system_prompt: Optional[str] = None,
     max_tokens: int = 350,
 ) -> Optional[str]:
-    """
-    Generate grounded natural-language commentary using live Gemini.
-    Returns None if offline or unconfigured so callers can cleanly keep deterministic outputs.
-    """
+    """Generate grounded natural-language commentary via live Gemini, or None if unavailable."""
     if not is_llm_configured():
         return None
     llm = get_llm()

@@ -111,7 +111,7 @@ async def run_load_benchmarks(n_requests: int = 100) -> List[Dict[str, Any]]:
     # Disable per-IP rate limit for raw ASGI throughput testing; force deterministic local SHAP
     limiter.enabled = False
     os.environ["GEMINI_API_KEY"] = ""
-    import ai.llm.llm_provider as lp
+    import ai.llm as lp
     lp._llm_instance = None
 
     load_all_models()

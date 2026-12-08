@@ -155,20 +155,10 @@ python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
 
 ## 7. Deploy the FastAPI Backend to Cloud Run
 
-### Option A: Automated Script (Recommended)
-
-```bash
-export GCP_PROJECT_ID=geomind-ai
-chmod +x deployment/deploy_firebase.sh
-./deployment/deploy_firebase.sh
-```
-
-### Option B: Manual Step-by-Step
-
 **Step 1 — Authenticate:**
 ```bash
 gcloud auth login
-gcloud config set project geomind-ai
+gcloud config set project geomind---ai
 gcloud auth configure-docker
 ```
 

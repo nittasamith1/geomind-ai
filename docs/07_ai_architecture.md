@@ -10,14 +10,14 @@ This document details the Generative AI, Agentic Workflow, Explainable AI (XAI),
 
 | Layer | Technology | Implementation File | Role |
 |---|---|---|---|
-| **LLM Provider** | Google Gemini (`google-genai` SDK + `gemini-3.5-flash-lite`) | `ai/llm/llm_provider.py` | LangChain `BaseChatModel` wrapper, automatic model fallback, grounded synthesis helpers, and offline fallback |
-| **Prompt Engineering** | LangChain `ChatPromptTemplate` | `ai/llm/prompts.py` | System directives, traffic congestion tier rules, anti-hallucination constraints, history formatting |
-| **Intent & Parameter Parser** | Deterministic NLP & Regex | `ai/assistant/intent_classifier.py` | Classifies queries into 5 intents and extracts timestamps (`AM/PM`, `HH:MM`), weather, temperature (`°C`/`K`), and models |
-| **ML Function Calling** | Callable Tool Functions | `ai/tools/*.py` | Wraps `api.prediction.predict()`, multi-model comparison, SHAP attributions, and Firestore telemetry aggregation |
-| **Agentic Orchestration** | LangGraph `StateGraph` | `ai/workflows/{state,nodes,graph}.py` | Conditional routing and chained execution (`predict -> explain -> respond`) |
-| **Explainable AI (XAI)** | SHAP `TreeExplainer` | `ai/explainability/shap_explainer.py` | Exact additive Shapley attributions over 53 engineered features grouped into human-readable concepts |
-| **Counterfactual Simulator** | Differential ML Evaluation | `ai/simulator/scenario_simulator.py` | Side-by-side Scenario A vs. Scenario B forecasting, delta computation, and Gemini comparative recommendation |
-| **Executive Reporting** | Telemetry Analytics + Gemini | `ai/reports/traffic_reporter.py` | Summarizes live prediction telemetry into executive corridor briefings and transit directives |
+| **LLM Provider** | Google Gemini (`google-genai` SDK + `gemini-3.5-flash-lite`) | `ai/llm.py` | LangChain `BaseChatModel` wrapper, automatic model fallback, grounded synthesis helpers, and offline fallback |
+| **Prompt Engineering** | LangChain `ChatPromptTemplate` | `ai/prompts.py` | System directives, traffic congestion tier rules, anti-hallucination constraints, history formatting |
+| **Intent & Parameter Parser** | Deterministic NLP & Regex | `ai/intent.py` | Classifies queries into 5 intents and extracts timestamps (`AM/PM`, `HH:MM`), weather, temperature (`°C`/`K`), and models |
+| **ML Function Calling** | Callable Tool Functions | `ai/tools.py` | Wraps `api.prediction.predict()`, multi-model comparison, SHAP attributions, and Firestore telemetry aggregation |
+| **Agentic Orchestration** | LangGraph `StateGraph` | `ai/workflow.py` | Conditional routing and chained execution (`predict -> explain -> respond`) |
+| **Explainable AI (XAI)** | SHAP `TreeExplainer` | `ai/shap_explainer.py` | Exact additive Shapley attributions over 53 engineered features grouped into human-readable concepts |
+| **Counterfactual Simulator** | Differential ML Evaluation | `ai/simulator.py` | Side-by-side Scenario A vs. Scenario B forecasting, delta computation, and Gemini comparative recommendation |
+| **Executive Reporting** | Telemetry Analytics + Gemini | `ai/reporter.py` | Summarizes live prediction telemetry into executive corridor briefings and transit directives |
 
 **Explicit Architectural Exclusions:** To keep latency low ($< 2$ ms ML inference) and infrastructure lean without redundant retrieval complexity, GeoMind AI intentionally excludes RAG pipelines, ChromaDB/FAISS vector databases, embeddings, multi-agent swarms, and LLM fine-tuning.
 
@@ -25,7 +25,7 @@ This document details the Generative AI, Agentic Workflow, Explainable AI (XAI),
 
 ## 2. LangGraph `StateGraph` Workflow
 
-All natural-language chat queries (`POST /ai/chat`) flow through the compiled LangGraph workflow in `ai/workflows/graph.py`:
+All natural-language chat queries (`POST /ai/chat`) flow through the compiled LangGraph workflow in `ai/workflow.py`:
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ flowchart LR
 ```
 
 ### Shared State (`TrafficWorkflowState`)
-Defined in `ai/workflows/state.py` (`TypedDict`):
+Defined in `ai/workflow.py` (`TypedDict`):
 - **Inputs:** `user_query`, `history`
 - **Routing:** `intent`, `params`
 - **Tool Outputs:** `prediction_data`, `shap_data`, `comparison_data`, `analytics_data`, `tool_executed`
@@ -60,7 +60,7 @@ When the user asks for a forecast (e.g., *"Predict traffic tomorrow at 8 AM with
 
 ## 3. Google Gemini Provider & Dual-Mode Resilience
 
-Implemented in `ai/llm/llm_provider.py` via `GeminiChatModel(BaseChatModel)`:
+Implemented in `ai/llm.py` via `GeminiChatModel(BaseChatModel)`:
 
 - **Environment Discovery:** Reads `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) and optional `LLM_MODEL` (default `gemini-3.5-flash-lite`) via `python-dotenv`.
 - **Automatic Model Fallback:** If a configured model returns `404 / NOT_FOUND`, `_call_gemini_raw` automatically steps through `FALLBACK_MODELS` (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-flash-lite-latest`, `gemini-flash-latest`).
@@ -71,7 +71,7 @@ Implemented in `ai/llm/llm_provider.py` via `GeminiChatModel(BaseChatModel)`:
 
 ## 4. Explainable AI (`shap.TreeExplainer`)
 
-Implemented in `ai/explainability/shap_explainer.py`:
+Implemented in `ai/shap_explainer.py`:
 
 1. **Exact Preprocessing Alignment:** Passes raw observations through `engineer_features(..., is_training=False)` and `pred._pipeline.transform(df_feat[num_cols + cat_cols])`, yielding the exact 53-dimensional vector scored by `models/ml/xgboost.joblib`.
 2. **Additive Shapley Decomposition:**
@@ -84,10 +84,10 @@ Implemented in `ai/explainability/shap_explainer.py`:
 
 ## 5. What-If Scenario Simulator & Executive Reporting
 
-- **What-If Scenario Simulator (`ai/simulator/scenario_simulator.py`, `POST /ai/scenario`):**
+- **What-If Scenario Simulator (`ai/simulator.py`, `POST /ai/scenario`):**
   - Accepts `ScenarioDefinition` for `scenario_a` and `scenario_b`.
   - Runs independent ML inference for both scenarios, computes `volume_delta_veh_hr`, `percent_change`, `capacity_shift_pct`, and `level_transition` (e.g., `Very High -> High`), and appends a Gemini comparative transit recommendation.
-- **Executive Intelligence Reports (`ai/reports/traffic_reporter.py`, `GET /ai/report`):**
+- **Executive Intelligence Reports (`ai/reporter.py`, `GET /ai/report`):**
   - Aggregates recent records from Cloud Firestore (`api/firestore_client.py`) or `data/telemetry_predictions.json` via `execute_traffic_analytics(limit=200)`.
   - Produces structured corridor metrics, congestion tier breakdowns, operational directives, and a Gemini executive briefing.
 

@@ -1,11 +1,8 @@
 """
 GeoMind AI — Prompt Engineering & Templates for Urban Traffic Intelligence.
-
-Defines the system persona, operational boundaries, domain knowledge,
-and LangChain prompt templates for the AI Traffic Assistant.
 """
 
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Optional
 from langchain_core.prompts import (
     ChatPromptTemplate,
     SystemMessagePromptTemplate,
@@ -42,17 +39,14 @@ TRAFFIC DOMAIN RULES & METRICS:
    - Holidays significantly alter travel patterns (eliminating traditional commuter rush-hour peaks).
 
 CORE DIRECTIVES:
-- GROUNDING RULE: Never invent, guess, or hallucinate arbitrary numerical prediction values. 
+- GROUNDING RULE: Never invent, guess, or hallucinate arbitrary numerical prediction values.
 - When explaining traffic phenomena, cite verifiable transport dynamics (peak demand, capacity constraints, weather impact).
 - Keep explanations structured, insightful, and actionable. Use bullet points or short paragraphs for readability.
 """
 
 
 def get_chat_prompt_template() -> ChatPromptTemplate:
-    """
-    Build a standard LangChain ChatPromptTemplate with system instructions,
-    conversation history placeholder, and current user input.
-    """
+    """Build a LangChain ChatPromptTemplate with system rules and history placeholder."""
     return ChatPromptTemplate.from_messages([
         SystemMessagePromptTemplate.from_template(SYSTEM_PROMPT),
         MessagesPlaceholder(variable_name="history", optional=True),
@@ -61,10 +55,7 @@ def get_chat_prompt_template() -> ChatPromptTemplate:
 
 
 def format_conversation_history(history: Optional[List[Dict[str, str]]]) -> List[BaseMessage]:
-    """
-    Convert raw conversation turn dictionaries into LangChain BaseMessage instances.
-    Each item in history should be {'role': 'user'|'assistant', 'content': str}.
-    """
+    """Convert raw conversation turns into LangChain BaseMessage objects."""
     if not history:
         return []
 

@@ -19,13 +19,13 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from api.main import app
-from ai.llm.prompts import (
+from ai.prompts import (
     SYSTEM_PROMPT,
     get_chat_prompt_template,
     format_conversation_history,
 )
-from ai.llm.llm_provider import GeminiChatModel, get_llm, is_llm_configured
-from ai.assistant.traffic_assistant import TrafficAssistant, get_traffic_assistant
+from ai.llm import GeminiChatModel, get_llm, is_llm_configured
+from ai.assistant import TrafficAssistant, get_traffic_assistant
 
 client = TestClient(app)
 

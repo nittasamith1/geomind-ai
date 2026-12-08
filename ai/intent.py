@@ -1,8 +1,8 @@
 """
 GeoMind AI — Intent Classifier & Parameter Extractor.
 
-Parses natural-language queries into structured intents and validated parameters
-for ML function calling without vector search or external dependencies.
+Parses natural-language queries into structured intents and normalized
+parameters for deterministic ML tool calling.
 """
 
 import re
@@ -19,16 +19,12 @@ class TrafficIntent:
 
 
 def extract_parameters_from_text(query: str) -> Dict[str, Any]:
-    """
-    Extract temporal and meteorological parameters from a user query.
-    Returns normalized dictionary ready for execute_traffic_prediction.
-    """
+    """Extract normalized temporal and meteorological parameters from a user query."""
     q = query.lower()
     now = datetime.now()
-    target_date = now + timedelta(days=1)  # Default tomorrow
+    target_date = now + timedelta(days=1)
 
-    # 1. Hour detection
-    target_hour = 8  # Default morning rush
+    target_hour = 8
     hour_ampm_match = re.search(r'\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b', q)
     hour_24_match = re.search(r'\b([01]?\d|2[0-3]):([0-5]\d)\b', q)
 
@@ -58,7 +54,6 @@ def extract_parameters_from_text(query: str) -> Dict[str, Any]:
     elif "night" in q or "tonight" in q:
         target_hour = 21
 
-    # 2. Day detection
     if "today" in q or "tonight" in q:
         target_date = now
     elif "tomorrow" in q:
@@ -76,7 +71,6 @@ def extract_parameters_from_text(query: str) -> Dict[str, Any]:
 
     iso_datetime = f"{target_date.year:04d}-{target_date.month:02d}-{target_date.day:02d}T{target_hour:02d}:00:00"
 
-    # 3. Weather detection
     weather = "Clear"
     rain = 0.0
     snow = 0.0
@@ -101,8 +95,6 @@ def extract_parameters_from_text(query: str) -> Dict[str, Any]:
         weather = "Fog"
         temp_c = 10.0
 
-    # 4. Temperature detection — require explicit temperature unit or 'temp' keyword
-    # Prevents matching hour numbers ("8 AM") or years ("2026") as Celsius temperatures.
     temp_unit_match = re.search(
         r'(-?\d{1,3}(?:\.\d+)?)\s*(?:°\s*(c|celsius|k|kelvin)?|(?:deg|degrees)\s*(c|celsius|k|kelvin)?|(c|celsius|k|kelvin))\b',
         q,
@@ -114,17 +106,13 @@ def extract_parameters_from_text(query: str) -> Dict[str, Any]:
     if temp_unit_match:
         val = float(temp_unit_match.group(1))
         unit = (temp_unit_match.group(2) or temp_unit_match.group(3) or temp_unit_match.group(4) or "").lower()
-        if unit in ("k", "kelvin") or val > 150:
-            temp_k = val
-        else:
-            temp_k = round(val + 273.15, 2)
+        temp_k = val if (unit in ("k", "kelvin") or val > 150) else round(val + 273.15, 2)
     elif temp_kw_match:
         val = float(temp_kw_match.group(1))
         temp_k = val if val > 150 else round(val + 273.15, 2)
     else:
         temp_k = round(temp_c + 273.15, 2)
 
-    # 5. Model selection
     model_type = "xgboost"
     if "random forest" in q:
         model_type = "random_forest"
@@ -144,39 +132,27 @@ def extract_parameters_from_text(query: str) -> Dict[str, Any]:
 
 
 def classify_user_intent(query: str) -> Tuple[str, Dict[str, Any]]:
-    """
-    Determine if a user query requires ML prediction, model comparison,
-    SHAP explanation, telemetry analytics, or domain QA.
-    """
+    """Map a natural-language query to a workflow intent and extracted parameters."""
     q = query.lower().strip()
 
-    # 1. General model benchmark QA check
     if any(k in q for k in ["which model performs best", "which ml model performs best", "best model", "most accurate model", "model benchmark"]):
         return TrafficIntent.GENERAL_QA, {}
 
-    # 2. Model comparison intent
     if any(k in q for k in ["compare model", "compare all", "model comparison", "xgboost vs", "compare traffic"]):
-        params = extract_parameters_from_text(query)
-        return TrafficIntent.COMPARISON, params
+        return TrafficIntent.COMPARISON, extract_parameters_from_text(query)
 
-    # 3. SHAP Explainability intent
     if any(k in q for k in ["explain", "feature importance", "shap", "why is the prediction", "why is traffic predicted", "what factors drove", "contributing features", "attribution"]):
-        params = extract_parameters_from_text(query)
-        return TrafficIntent.EXPLANATION, params
+        return TrafficIntent.EXPLANATION, extract_parameters_from_text(query)
 
-    # 4. Telemetry analytics intent
     if any(k in q for k in ["analytic", "telemetry", "recent prediction", "history", "busiest hour", "database log", "summarize prediction"]):
         return TrafficIntent.ANALYTICS, {}
 
-    # 5. ML Prediction intent
     prediction_triggers = [
         "predict", "forecast", "what is traffic", "what will traffic",
         "traffic at", "volume at", "traffic tomorrow", "traffic today",
         "how busy", "congestion at", "expected traffic", "how many vehicles"
     ]
     if any(trigger in q for trigger in prediction_triggers):
-        params = extract_parameters_from_text(query)
-        return TrafficIntent.PREDICTION, params
+        return TrafficIntent.PREDICTION, extract_parameters_from_text(query)
 
-    # Default to General Domain QA
     return TrafficIntent.GENERAL_QA, {}

@@ -29,8 +29,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from ai.assistant.intent_classifier import TrafficIntent
-from ai.workflows.graph import run_traffic_workflow
+from ai.intent import TrafficIntent
+from ai.workflow import run_traffic_workflow
 
 
 EVAL_DATASET: List[Tuple[str, str]] = [
@@ -143,7 +143,7 @@ async def run_evaluation(use_live_llm: bool = False) -> Dict[str, Any]:
     if not use_live_llm:
         # Force deterministic offline mode for reproducible CI/local evaluation without API rate limits
         os.environ["GEMINI_API_KEY"] = ""
-        import ai.llm.llm_provider as lp
+        import ai.llm as lp
         lp._llm_instance = None
 
     try:
@@ -206,7 +206,7 @@ async def run_evaluation(use_live_llm: bool = False) -> Dict[str, Any]:
             os.environ["GEMINI_API_KEY"] = orig_gemini_key
         elif "GEMINI_API_KEY" in os.environ and not use_live_llm:
             del os.environ["GEMINI_API_KEY"]
-        import ai.llm.llm_provider as lp
+        import ai.llm as lp
         lp._llm_instance = None
 
 

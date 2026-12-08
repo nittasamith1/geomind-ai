@@ -1,18 +1,13 @@
 """
 GeoMind AI — What-If Traffic Scenario Simulator.
-
-Simulates and contrasts two traffic scenarios (Scenario A vs. Scenario B),
-computing volume variance, capacity shifts, congestion transitions, and
-generating grounded comparative intelligence.
 """
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from pydantic import BaseModel, Field
 
-from src.logger import logger
-from ai.tools.prediction_tool import execute_traffic_prediction
-from ai.llm.llm_provider import synthesize_with_gemini
-from ai.llm.prompts import SYSTEM_PROMPT
+from ai.tools import execute_traffic_prediction
+from ai.llm import synthesize_with_gemini
+from ai.prompts import SYSTEM_PROMPT
 
 
 class ScenarioDefinition(BaseModel):
@@ -35,32 +30,26 @@ def _generate_comparative_explanation(
     name_a: str,
     name_b: str,
 ) -> str:
-    """Generate comparative insights between Scenario A and Scenario B."""
     w_a = res_a.get("weather", {})
     w_b = res_b.get("weather", {})
-
     diff_insights = []
 
-    # Weather & Rain differences
     if w_a.get("weather_main") != w_b.get("weather_main") or w_a.get("rain_1h") != w_b.get("rain_1h"):
         diff_insights.append(
             f"Precipitation & meteorological conditions shifted from **{w_a.get('weather_main')}** ({w_a.get('rain_1h')} mm/hr) "
             f"to **{w_b.get('weather_main')}** ({w_b.get('rain_1h')} mm/hr)."
         )
 
-    # Temperature difference
     t_diff = round(w_b.get("temp_celsius", 15.0) - w_a.get("temp_celsius", 15.0), 1)
     if abs(t_diff) >= 3.0:
         diff_insights.append(f"Temperature shifted by **{'+' if t_diff > 0 else ''}{t_diff}°C**.")
 
-    # Time difference
     if res_a.get("target_datetime") != res_b.get("target_datetime"):
         diff_insights.append(
             f"Observation time changed from `{res_a.get('target_datetime')}` to `{res_b.get('target_datetime')}`."
         )
 
     diff_summary = " ".join(diff_insights) if diff_insights else "Conditions are nearly identical."
-
     direction = "surge" if delta_vol > 0 else "reduction"
     base_summary = (
         f"**Comparative Simulation Analysis:**\n\n"
@@ -90,39 +79,29 @@ def _generate_comparative_explanation(
     return base_summary
 
 
+def _run_scenario(defn: Dict[str, Any]) -> Dict[str, Any]:
+    return execute_traffic_prediction(
+        date_time=defn.get("date_time"),
+        temp=defn.get("temp"),
+        weather_main=defn.get("weather_main"),
+        rain_1h=defn.get("rain_1h"),
+        snow_1h=defn.get("snow_1h"),
+        clouds_all=defn.get("clouds_all"),
+        holiday=defn.get("holiday"),
+        model_type=defn.get("model_type", "xgboost"),
+    )
+
+
 def simulate_scenario_comparison(
     scenario_a: Dict[str, Any],
     scenario_b: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """
-    Execute real ML inference on both scenarios and compute empirical deltas.
-    """
+    """Execute real ML inference on Scenario A and Scenario B and compute empirical deltas."""
     name_a = scenario_a.get("name", "Scenario A (Baseline)")
     name_b = scenario_b.get("name", "Scenario B (Counterfactual)")
 
-    # Execute ML inference for Scenario A
-    res_a = execute_traffic_prediction(
-        date_time=scenario_a.get("date_time"),
-        temp=scenario_a.get("temp"),
-        weather_main=scenario_a.get("weather_main"),
-        rain_1h=scenario_a.get("rain_1h"),
-        snow_1h=scenario_a.get("snow_1h"),
-        clouds_all=scenario_a.get("clouds_all"),
-        holiday=scenario_a.get("holiday"),
-        model_type=scenario_a.get("model_type", "xgboost"),
-    )
-
-    # Execute ML inference for Scenario B
-    res_b = execute_traffic_prediction(
-        date_time=scenario_b.get("date_time"),
-        temp=scenario_b.get("temp"),
-        weather_main=scenario_b.get("weather_main"),
-        rain_1h=scenario_b.get("rain_1h"),
-        snow_1h=scenario_b.get("snow_1h"),
-        clouds_all=scenario_b.get("clouds_all"),
-        holiday=scenario_b.get("holiday"),
-        model_type=scenario_b.get("model_type", "xgboost"),
-    )
+    res_a = _run_scenario(scenario_a)
+    res_b = _run_scenario(scenario_b)
 
     if res_a.get("status") != "success" or res_b.get("status") != "success":
         return {
@@ -137,10 +116,6 @@ def simulate_scenario_comparison(
     delta_vol = round(vol_b - vol_a, 1)
     pct_change = round((delta_vol / max(vol_a, 1.0)) * 100, 1)
     cap_shift = res_b["congestion_capacity_pct"] - res_a["congestion_capacity_pct"]
-
-    explanation = _generate_comparative_explanation(
-        res_a, res_b, delta_vol, pct_change, name_a, name_b
-    )
 
     return {
         "status": "success",
@@ -167,5 +142,5 @@ def simulate_scenario_comparison(
             "level_transition": f"{res_a['traffic_level']} -> {res_b['traffic_level']}",
             "direction": "increase" if delta_vol > 0 else "decrease" if delta_vol < 0 else "neutral",
         },
-        "ai_explanation": explanation,
+        "ai_explanation": _generate_comparative_explanation(res_a, res_b, delta_vol, pct_change, name_a, name_b),
     }

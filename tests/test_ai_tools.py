@@ -20,19 +20,19 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from api.main import app
-from ai.tools.prediction_tool import (
+from ai.tools import (
     execute_traffic_prediction,
     normalize_datetime,
     normalize_temperature,
+    execute_model_comparison,
+    execute_traffic_analytics,
 )
-from ai.tools.comparison_tool import execute_model_comparison
-from ai.tools.analytics_tool import execute_traffic_analytics
-from ai.assistant.intent_classifier import (
+from ai.intent import (
     classify_user_intent,
     extract_parameters_from_text,
     TrafficIntent,
 )
-from ai.assistant.traffic_assistant import get_traffic_assistant
+from ai.assistant import get_traffic_assistant
 
 client = TestClient(app)
 

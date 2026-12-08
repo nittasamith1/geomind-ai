@@ -9,11 +9,11 @@ from fastapi import APIRouter, Request, HTTPException, status
 from pydantic import BaseModel, Field
 
 from src.logger import logger
-from ai.assistant.traffic_assistant import get_traffic_assistant
-from ai.llm.llm_provider import is_llm_configured, DEFAULT_MODEL
-from ai.tools.explanation_tool import execute_shap_explanation
-from ai.simulator.scenario_simulator import simulate_scenario_comparison, ScenarioDefinition
-from ai.reports.traffic_reporter import generate_ai_traffic_report
+from ai.assistant import get_traffic_assistant
+from ai.llm import is_llm_configured, DEFAULT_MODEL
+from ai.tools import execute_shap_explanation
+from ai.simulator import simulate_scenario_comparison, ScenarioDefinition
+from ai.reporter import generate_ai_traffic_report
 
 router = APIRouter(prefix="/ai", tags=["AI Assistant"])
 

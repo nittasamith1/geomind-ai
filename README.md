@@ -428,9 +428,6 @@ python tests/benchmark_api_load.py
 
 # Run the standalone end-to-end verification script (13/13 checks)
 python tests/test_full_system.py
-
-# Run the baseline classical ML benchmark validation
-python tests/run_tests.py
 ```
 
 ---
@@ -488,37 +485,25 @@ Key accomplishments and technologies demonstrated in GeoMind AI:
 
 ```
 GeoMind/
-├── ai/                         # Advanced AI, LLM, XAI & Workflow Modules
-│   ├── assistant/              # AI Traffic Assistant & Intent Classifier
-│   │   ├── intent_classifier.py
-│   │   └── traffic_assistant.py
-│   ├── explainability/         # Explainable AI with SHAP
-│   │   └── shap_explainer.py   # TreeExplainer & feature grouping
-│   ├── llm/                    # LLM Provider & Grounding Prompts
-│   │   ├── llm_provider.py     # GeminiChatModel with offline resilience
-│   │   └── prompts.py          # Grounding templates & system prompts
-│   ├── reports/                # Executive Traffic Intelligence Reporting
-│   │   └── traffic_reporter.py
-│   ├── simulator/              # Counterfactual What-If Scenario Simulator
-│   │   └── scenario_simulator.py
-│   ├── tools/                  # Deterministic ML Function Calling Tools
-│   │   ├── analytics_tool.py
-│   │   ├── comparison_tool.py
-│   │   ├── explanation_tool.py
-│   │   └── prediction_tool.py
-│   └── workflows/              # LangGraph Agentic Workflows
-│       ├── graph.py            # StateGraph compilation & routing
-│       ├── nodes.py            # Workflow node implementations
-│       └── state.py            # TrafficWorkflowState TypedDict definition
+├── .github/workflows/ci.yml    # GitHub Actions CI pipeline
+├── ai/                         # Generative AI, LangGraph, SHAP & Simulator Package
+│   ├── assistant.py            # TrafficAssistant entrypoint
+│   ├── intent.py               # Intent classifier & parameter extractor
+│   ├── llm.py                  # GeminiChatModel with fallback & offline resilience
+│   ├── prompts.py              # Grounding system prompt & LangChain templates
+│   ├── reporter.py             # Executive AI telemetry reporting engine
+│   ├── shap_explainer.py       # SHAP TreeExplainer & feature grouping
+│   ├── simulator.py            # Counterfactual What-If scenario simulator
+│   ├── tools.py                # Deterministic ML, SHAP & Firestore analytics tools
+│   └── workflow.py             # LangGraph StateGraph compilation, nodes & routing
 ├── api/                        # FastAPI Application & Cloud Endpoints
 │   ├── ai_routes.py            # /ai/* routes (chat, explain, scenario, report, status)
-│   ├── firestore_client.py     # Cloud Firestore async telemetry logger
-│   ├── main.py                 # Application root & CORS middleware
+│   ├── firestore_client.py     # Cloud Firestore async telemetry logger & Firebase init
+│   ├── main.py                 # Application root, CORS & health observability
 │   ├── prediction.py           # Model loading & inference pipeline
 │   ├── schemas.py              # Pydantic contracts & schemas
 │   └── storage_client.py       # Cloud Storage sync & telemetry exporter
-├── data/                       # Telemetry mirrors & raw/processed data
-│   └── telemetry_predictions.json
+├── data/                       # Dataset & local telemetry mirror
 ├── docs/                       # Architectural diagrams & technical documentation
 │   ├── 01_problem.md           # Problem formulation & mathematical objectives
 │   ├── 02_dataset.md           # Dataset provenance & schema profiling
@@ -528,28 +513,30 @@ GeoMind/
 │   ├── 06_ml_experiments.md    # Classical ML leaderboard & trade-off analysis
 │   ├── 07_ai_architecture.md   # LangGraph, Gemini, SHAP & What-If simulator architecture
 │   └── FIREBASE_DEPLOYMENT.md  # Step-by-step Firebase + Cloud Run deployment guide
-├── frontend/                   # Modern Glassmorphic Dashboard
+├── frontend/                   # Modern Glassmorphic Dashboard (Firebase Hosting)
 │   └── index.html              # Multi-tab UI (Forecast, AI Chat, What-If, SHAP, Reports)
-├── models/                     # Serialized Model Artifacts
-│   ├── preprocessor.joblib     # Fitted StandardScaler & OneHotEncoder
-│   └── ml/                     # Serialized classical ML models
-│       ├── xgboost.joblib
-│       ├── random_forest.joblib
-│       └── ridge_regression.joblib
+├── models/                     # Serialized Model Artifacts & Preprocessor
+├── notebooks/                  # Exploratory & training Jupyter notebooks
+├── src/                        # Classical ML training & feature engineering pipeline
 ├── tests/                      # Automated Verification, Eval & Load Suites
 │   ├── benchmark_ai_eval.py    # 30-prompt LangGraph & grounding evaluation
 │   ├── benchmark_api_load.py   # 100-concurrent-request async load & p95/p99 benchmark
-│   ├── run_tests.py            # Baseline ML model tests
-│   ├── test_ai_assistant.py    # Assistant & intent tests
-│   ├── test_ai_tools.py        # ML function calling tool tests
+│   ├── test_ai_assistant.py    # Assistant & LangChain invoke tests
+│   ├── test_ai_tools.py        # ML function calling & parameter parser tests
+│   ├── test_features.py        # Feature engineering tests
 │   ├── test_full_system.py     # 13/13 Full System & AI integration test
+│   ├── test_prediction.py      # FastAPI route & health observability tests
+│   ├── test_preprocessing.py   # Transformer pipeline tests
 │   ├── test_scenario_and_reports.py # What-If & Executive reports tests
 │   ├── test_shap.py            # SHAP additivity & attribution tests
 │   └── test_workflow.py        # LangGraph StateGraph workflow tests
 ├── .gitattributes              # Linguist language normalization for Python
-├── .github/workflows/ci.yml    # GitHub Actions CI pipeline
 ├── Dockerfile                  # Container definition for Google Cloud Run
+├── firebase.json               # Firebase Hosting & Storage rules config
+├── main.py                     # Local entrypoint with automatic port fallback
 ├── requirements.txt            # Production dependencies
+├── requirements-dev.txt        # Development & benchmark dependencies
+├── run_pipeline.py             # End-to-end ML training pipeline runner
 └── README.md                   # Comprehensive technical documentation
 ```
 

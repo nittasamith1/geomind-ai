@@ -154,7 +154,7 @@ def _get_process_memory_mb() -> Optional[float]:
 @app.get("/health", response_model=HealthResponse, tags=["Monitoring"])
 async def health():
     from api.firestore_client import get_firestore_status
-    from ai.llm.llm_provider import is_llm_configured, DEFAULT_MODEL
+    from ai.llm import is_llm_configured, DEFAULT_MODEL
 
     model_status = get_model_status()
     all_ok = all(model_status.values()) if model_status else False

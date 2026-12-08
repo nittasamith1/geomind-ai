@@ -19,10 +19,10 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from api.main import app
-from ai.explainability.shap_explainer import get_shap_explainer, explain_prediction
-from ai.tools.explanation_tool import execute_shap_explanation
-from ai.assistant.traffic_assistant import get_traffic_assistant
-from ai.assistant.intent_classifier import classify_user_intent, TrafficIntent
+from ai.shap_explainer import get_shap_explainer, explain_prediction
+from ai.tools import execute_shap_explanation
+from ai.assistant import get_traffic_assistant
+from ai.intent import classify_user_intent, TrafficIntent
 
 client = TestClient(app)
 

@@ -17,8 +17,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from ai.workflows.graph import traffic_graph, run_traffic_workflow
-from ai.assistant.intent_classifier import TrafficIntent
+from ai.workflow import traffic_graph, run_traffic_workflow
+from ai.intent import TrafficIntent
 
 
 def test_workflow_compilation_and_nodes():
