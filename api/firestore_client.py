@@ -25,6 +25,8 @@ load_dotenv(BASE_DIR / ".env")
 TELEMETRY_FILE = BASE_DIR / "data" / "telemetry_predictions.json"
 
 _firestore_client = None
+_firebase_init_attempted = False
+_firebase_init_ok = False
 _firebase_init_notice: Optional[str] = None
 _firestore_collection = os.getenv("FIRESTORE_COLLECTION", "predictions")
 _gcp_project = os.getenv("GCP_PROJECT_ID") or os.getenv("FIREBASE_PROJECT_ID") or "geomind---ai"
@@ -59,14 +61,21 @@ def _find_service_account_file() -> Optional[str]:
 def init_firebase_app() -> Tuple[bool, Optional[str]]:
     """
     Initialize the shared Firebase Admin app if valid credentials (service account or ADC) exist.
+    Caches negative lookup to avoid re-probing ADC on every request.
     Returns (is_initialized, notice_if_unavailable).
     """
-    global _firebase_init_notice
+    global _firebase_init_attempted, _firebase_init_ok, _firebase_init_notice
+    if _firebase_init_attempted:
+        return _firebase_init_ok, _firebase_init_notice
+
+    _firebase_init_attempted = True
     try:
         import firebase_admin
         from firebase_admin import credentials
 
         if firebase_admin._apps:
+            _firebase_init_ok = True
+            _firebase_init_notice = None
             return True, None
 
         opts = {
@@ -78,6 +87,7 @@ def init_firebase_app() -> Tuple[bool, Optional[str]]:
         if cert_path:
             cred = credentials.Certificate(cert_path)
             firebase_admin.initialize_app(cred, opts)
+            _firebase_init_ok = True
             _firebase_init_notice = None
             logger.info(f"Firebase Admin initialized via service account ({Path(cert_path).name}).")
             return True, None
@@ -90,15 +100,18 @@ def init_firebase_app() -> Tuple[bool, Optional[str]]:
                 opts["projectId"] = adc_project
             cred = credentials.ApplicationDefault()
             firebase_admin.initialize_app(cred, opts)
+            _firebase_init_ok = True
             _firebase_init_notice = None
             logger.info(f"Firebase Admin initialized via Application Default Credentials (project={opts['projectId']}).")
             return True, None
 
     except Exception as e:
+        _firebase_init_ok = False
         _firebase_init_notice = str(e)
         logger.info(f"Firestore client notice: {e}; using local telemetry mirror.")
         return False, _firebase_init_notice
 
+    _firebase_init_ok = False
     _firebase_init_notice = "No Firebase service account or ADC credentials found."
     return False, _firebase_init_notice
 

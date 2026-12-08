@@ -1,5 +1,7 @@
 # 🚦 GeoMind AI — Intelligent Urban Traffic Forecasting & Decision Support Platform
 
+[![CI Build](https://github.com/nittasamith1/geomind-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/nittasamith1/geomind-ai/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Firebase%20Hosting-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://geomind---ai.web.app)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111+-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![LangChain](https://img.shields.io/badge/LangChain-1.5+-1C3C3C?style=flat-square&logo=chainlink&logoColor=white)](https://python.langchain.com)
@@ -7,7 +9,6 @@
 [![Gemini](https://img.shields.io/badge/Google%20Gemini-3.5%20Flash%20Lite-4285F4?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev/)
 [![SHAP](https://img.shields.io/badge/SHAP-Explainable%20AI-00C49F?style=flat-square&logo=databricks&logoColor=white)](https://shap.readthedocs.io)
 [![XGBoost](https://img.shields.io/badge/XGBoost-2.0+-EB5424?style=flat-square&logo=xgboost&logoColor=white)](https://xgboost.ai)
-[![Firebase](https://img.shields.io/badge/Firebase-Hosting%20%7C%20Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://firebase.google.com)
 [![Cloud Run](https://img.shields.io/badge/Cloud%20Run-Serverless-4285F4?style=flat-square&logo=googlecloud&logoColor=white)](https://cloud.google.com/run)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
@@ -15,7 +16,9 @@
 >
 > It predicts interstate traffic volume strictly from meteorological and temporal signals (requiring **zero prior sensor traffic volume**), explains predictions via mathematically grounded game-theoretic attributions, simulates counterfactual weather scenarios, and provides interactive natural-language decision support.
 >
-> 🚀 **Live Serverless Deployment:** Frontend served on Firebase Hosting edge CDN, REST API containerized on Google Cloud Run, prediction telemetry persisted to Cloud Firestore.
+> 🚀 **Live Web Dashboard:** [https://geomind---ai.web.app](https://geomind---ai.web.app) (Firebase Hosting CDN) · Cloud Firestore Telemetry (`geomind---ai`) · Containerized FastAPI Backend for Google Cloud Run
+
+![GeoMind AI Results & Evaluation Overview](docs/images/results_dashboard_card.png)
 
 ---
 
@@ -35,42 +38,42 @@
 
 ```mermaid
 flowchart TD
-    User([User / Urban Traffic Operator])
+    User(["User / Urban Traffic Operator"])
 
-    subgraph Presentation ["Frontend & Delivery Layer"]
-        UI["Modern Glassmorphism Web App (Firebase Hosting CDN)"]
+    subgraph Presentation["Frontend & Delivery Layer"]
+        UI["Glassmorphic Web App (Firebase Hosting: geomind---ai.web.app)"]
         Swagger["OpenAPI / Swagger Docs (/docs)"]
     end
 
-    subgraph API_GW ["FastAPI Gateway (Google Cloud Run)"]
-        Main["FastAPI Router (api/main.py)"]
+    subgraph API_GW["FastAPI Gateway (Google Cloud Run / Uvicorn)"]
+        Main["FastAPI Router & SlowAPI Limiter (api/main.py)"]
         AIRoutes["AI Router (api/ai_routes.py)"]
-        MLRoutes["ML Routes (/predict, /compare, /analytics)"]
+        MLRoutes["ML & Cloud Routes (/predict, /compare, /analytics, /health)"]
     end
 
-    subgraph Agentic_Layer ["Agentic Orchestration Layer (LangGraph)"]
+    subgraph Agentic_Layer["Agentic Orchestration Layer (LangGraph StateGraph)"]
         StateGraph["LangGraph StateGraph Engine"]
-        IntentRouter{"Intent Classifier Node"}
-        PredNode["Prediction Tool Node"]
-        CompNode["Model Comparison Tool Node"]
-        AnalyticsNode["Analytics Tool Node"]
-        ShapNode["SHAP Explanation Node"]
-        ResponseNode["Gemini Response Synthesizer Node"]
+        IntentRouter{"intent_router_node"}
+        PredNode["prediction_node"]
+        CompNode["comparison_node"]
+        AnalyticsNode["analytics_node"]
+        ShapNode["explanation_node"]
+        ResponseNode["response_node (Gemini LLM Synthesizer)"]
     end
 
-    subgraph ML_Engine ["Machine Learning & XAI Engine"]
-        FE["Feature Engineering (53 Temporal & Meteorological Features)"]
+    subgraph ML_Engine["Machine Learning & Explainability Engine"]
+        FE["Feature Engineering (53 Temporal & Weather Features)"]
         Preprocessor["Sklearn Preprocessor (StandardScaler + OneHotEncoder)"]
-        XGBoost["XGBoost Model (R²=0.957, MAE=243.2 veh/hr)"]
-        RF["Random Forest Model"]
+        XGBoost["XGBoost Regressor (R2=0.9570, MAE=243.22 veh/hr)"]
+        RF["Random Forest Regressor"]
         Ridge["Ridge Regression Baseline"]
         SHAP["SHAP TreeExplainer (Additive Game-Theoretic Attribution)"]
         Simulator["What-If Scenario Simulator Engine"]
     end
 
-    subgraph Data_Storage ["Cloud Persistence & Telemetry Layer"]
-        Firestore["Cloud Firestore (Real-Time Telemetry & Predictions)"]
-        Storage["Firebase Cloud Storage (Model Registry & CSV Exports)"]
+    subgraph Data_Storage["Cloud Persistence & Telemetry Layer"]
+        Firestore["Cloud Firestore (geomind---ai)"]
+        Storage["Firebase Cloud Storage (Exports & Model Registry)"]
         TelemetryCache["Local Telemetry Mirror (data/telemetry_predictions.json)"]
     end
 
@@ -97,17 +100,21 @@ flowchart TD
     CompNode --> FE
     ShapNode --> SHAP
     FE --> Preprocessor
-    Preprocessor --> XGBoost & RF & Ridge
+    Preprocessor --> XGBoost
+    Preprocessor --> RF
+    Preprocessor --> Ridge
 
     XGBoost -->|Prediction Score| PredNode
     XGBoost -->|Tree Ensembles| SHAP
-    SHAP -->|Additive Phi Values| ShapNode
-    PredNode --> ShapNode
+    SHAP -->|Additive Shapley Values| ShapNode
+    PredNode -->|Chained Attribution| ShapNode
     ShapNode --> ResponseNode
-    ResponseNode -->|Grounded Answer + Structured Cards| AIRoutes
+    CompNode --> ResponseNode
+    AnalyticsNode --> ResponseNode
+    ResponseNode -->|Grounded Answer + Insights| AIRoutes
 
     MLRoutes --> Firestore
-    AIRoutes --> Firestore
+    AnalyticsNode --> Firestore
     Firestore -.-> TelemetryCache
     MLRoutes --> Storage
 ```
@@ -126,6 +133,36 @@ All models evaluated on chronological train ($70\%$), validation ($15\%$), and t
 | — | **Unconditional Mean** | Statistical Baseline | 1,723.00 | -0.0044 | 1,735.79 | -0.0033 | 0.0 ms | Benchmark Lower Bound |
 
 *Units: MAE in vehicles/hour. Observed traffic spans 0 to 7,280 veh/hr.*
+
+---
+
+## 🤖 LangGraph & LLM Evaluation Benchmark
+
+Evaluated across **30 diverse natural-language test queries** spanning all 5 workflow intents (`tests/benchmark_ai_eval.py`, deterministic offline mode):
+
+| Workflow Intent | Queries | Intent Accuracy | Grounding Pass Rate | Mean Latency | p95 Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `PREDICTION` (ML + SHAP Chained) | 6 | **100.0%** | **100.0%** | 283.98 ms | 324.03 ms |
+| `COMPARISON` (3-Model Consensus) | 6 | **100.0%** | **100.0%** | 254.99 ms | 306.50 ms |
+| `EXPLANATION` (SHAP Attribution) | 6 | **100.0%** | **100.0%** | 175.46 ms | 373.71 ms |
+| `ANALYTICS` (Telemetry Aggregation) | 6 | **100.0%** | **100.0%** | 151.82 ms | 839.20 ms |
+| `GENERAL_QA` (Domain Reasoning) | 6 | **100.0%** | **100.0%** | 14.01 ms | 21.21 ms |
+| **Overall Suite** | **30** | **100.0%** | **100.0%** | **176.05 ms** | **373.71 ms** |
+
+*Grounding Pass Rate verifies **0% fabricated numbers** across all tool-backed workflow outputs.*
+
+---
+
+## ⚡ API Throughput & Latency Benchmarks
+
+Measured via `tests/benchmark_api_load.py` firing **100 concurrent async HTTP requests** (`httpx.AsyncClient` + `ASGITransport`) end-to-end through Pydantic validation, feature engineering, model/SHAP scoring, and telemetry persistence (with per-IP rate limiting temporarily disabled during throughput stress testing; production enforces `60 req/min` on `/predict` and `20 req/min` on `/predict/compare`):
+
+| Endpoint | Concurrency | Error Rate | Throughput | p50 Latency | p95 Latency | p99 Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `POST /predict` (XGBoost + Telemetry) | 100 | **0.0%** | **6.1 req/s** | 157.11 ms | 213.92 ms | 299.00 ms |
+| `POST /ai/explain` (XGBoost + SHAP) | 100 | **0.0%** | **8.0 req/s** | 133.90 ms | 170.69 ms | 252.50 ms |
+
+Additionally, `GET /health` exposes real-time observability including loaded model status, process RSS memory (`memory_mb`), and dependency circuit-breaker status (`firestore_mode`, `gemini_configured`, `gemini_circuit_breaker`).
 
 ### Mathematical Formulations
 
@@ -338,7 +375,7 @@ The FastAPI service exposes both classical ML and advanced AI endpoints:
 ```bash
 # Clone the repository
 git clone https://github.com/nittasamith1/geomind-ai.git
-cd GeoMind
+cd geomind-ai
 
 # Create and activate virtual environment
 python -m venv .venv
@@ -383,7 +420,13 @@ GeoMind AI includes automated test coverage across classical ML, AI tools, SHAP 
 # Run the complete test suite (57 unit and integration tests)
 python -m pytest tests/
 
-# Run the standalone end-to-end verification script (13/13 tests)
+# Run the quantitative 30-prompt LangGraph & grounding benchmark
+python tests/benchmark_ai_eval.py
+
+# Run the 100-concurrent-request async API load benchmark
+python tests/benchmark_api_load.py
+
+# Run the standalone end-to-end verification script (13/13 checks)
 python tests/test_full_system.py
 
 # Run the baseline classical ML benchmark validation
@@ -493,7 +536,9 @@ GeoMind/
 │       ├── xgboost.joblib
 │       ├── random_forest.joblib
 │       └── ridge_regression.joblib
-├── tests/                      # Automated Verification & Test Suites
+├── tests/                      # Automated Verification, Eval & Load Suites
+│   ├── benchmark_ai_eval.py    # 30-prompt LangGraph & grounding evaluation
+│   ├── benchmark_api_load.py   # 100-concurrent-request async load & p95/p99 benchmark
 │   ├── run_tests.py            # Baseline ML model tests
 │   ├── test_ai_assistant.py    # Assistant & intent tests
 │   ├── test_ai_tools.py        # ML function calling tool tests
@@ -501,6 +546,8 @@ GeoMind/
 │   ├── test_scenario_and_reports.py # What-If & Executive reports tests
 │   ├── test_shap.py            # SHAP additivity & attribution tests
 │   └── test_workflow.py        # LangGraph StateGraph workflow tests
+├── .gitattributes              # Linguist language normalization for Python
+├── .github/workflows/ci.yml    # GitHub Actions CI pipeline
 ├── Dockerfile                  # Container definition for Google Cloud Run
 ├── requirements.txt            # Production dependencies
 └── README.md                   # Comprehensive technical documentation

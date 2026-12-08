@@ -40,6 +40,9 @@ class TestHealth:
     def test_health_has_models_loaded(self, client):
         data = client.get("/health").json()
         assert "models_loaded" in data
+        assert "dependencies" in data
+        assert "firestore_mode" in data["dependencies"]
+        assert "gemini_circuit_breaker" in data["dependencies"]
 
 
 class TestModels:

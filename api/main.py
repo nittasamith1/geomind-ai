@@ -5,6 +5,7 @@ from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
 from dotenv import load_dotenv
 
 import uvicorn
@@ -105,11 +106,61 @@ async def root():
     return {"project": "GeoMind", "version": APP_VERSION, "docs": "/docs"}
 
 
+def _get_process_memory_mb() -> Optional[float]:
+    """Return current process RSS memory in MB without external dependencies."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+                _fields_ = [
+                    ("cb", wintypes.DWORD),
+                    ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t),
+                ]
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            psapi.GetProcessMemoryInfo.argtypes = [
+                wintypes.HANDLE,
+                ctypes.POINTER(PROCESS_MEMORY_COUNTERS),
+                wintypes.DWORD,
+            ]
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+
+            pmc = PROCESS_MEMORY_COUNTERS()
+            pmc.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
+            handle = kernel32.GetCurrentProcess()
+            if psapi.GetProcessMemoryInfo(handle, ctypes.byref(pmc), pmc.cb):
+                return round(pmc.WorkingSetSize / (1024 * 1024), 1)
+        else:
+            import resource
+            rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            return round(rss / 1024.0, 1)
+    except Exception:
+        return None
+
+
 # ── Health Check ──────────────────────────────────────────────────────────────
 @app.get("/health", response_model=HealthResponse, tags=["Monitoring"])
 async def health():
+    from api.firestore_client import get_firestore_status
+    from ai.llm.llm_provider import is_llm_configured, DEFAULT_MODEL
+
     model_status = get_model_status()
     all_ok = all(model_status.values()) if model_status else False
+    fs_status = get_firestore_status()
+    llm_ready = is_llm_configured()
+
     return HealthResponse(
         status="healthy" if all_ok else "degraded",
         service="GeoMind",
@@ -117,6 +168,13 @@ async def health():
         models_loaded=model_status,
         api_version=APP_VERSION,
         uptime_seconds=round(time.time() - _START_TIME, 1),
+        memory_mb=_get_process_memory_mb(),
+        dependencies={
+            "firestore_mode": fs_status.get("mode", "mirror"),
+            "gemini_configured": llm_ready,
+            "gemini_model": DEFAULT_MODEL,
+            "gemini_circuit_breaker": "live_ready" if llm_ready else "offline_fallback",
+        },
     )
 
 

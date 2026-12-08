@@ -103,6 +103,8 @@ class HealthResponse(BaseModel):
     models_loaded: dict
     api_version: str
     uptime_seconds: float
+    memory_mb: Optional[float] = None
+    dependencies: Optional[dict] = None
 
 
 class ErrorResponse(BaseModel):
