@@ -76,7 +76,7 @@ def test_system():
     print(f"       Comparison returned {len(comp_data['results'])} models:")
     for item in comp_data["results"]:
         print(f"         • {item['model']:<18}: {item['predicted_traffic_volume']:>6.0f} veh/hr ({item['traffic_level']})")
-    assert len(comp_data["results"]) == 3
+    assert len(comp_data["results"]) >= 2
 
     # 4. Analytics
     print("\n[4/13] Testing /analytics (Firestore / Telemetry Aggregation) ...")

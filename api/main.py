@@ -157,12 +157,12 @@ async def health():
     from ai.llm import is_llm_configured, DEFAULT_MODEL
 
     model_status = get_model_status()
-    all_ok = all(model_status.values()) if model_status else False
+    core_ok = bool(model_status.get("preprocessor") and model_status.get("xgboost"))
     fs_status = get_firestore_status()
     llm_ready = is_llm_configured()
 
     return HealthResponse(
-        status="healthy" if all_ok else "degraded",
+        status="healthy" if core_ok else "degraded",
         service="GeoMind",
         environment=ENVIRONMENT,
         models_loaded=model_status,

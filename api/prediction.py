@@ -149,9 +149,11 @@ def predict(model_name: str, obs_dict: Dict[str, Any]) -> tuple:
         load_all_models()
     if _pipeline is None:
         raise RuntimeError("Preprocessor not loaded. Run load_all_models() first.")
+    if model_name not in MODEL_PATHS:
+        raise ValueError(f"Unknown model '{model_name}'. Valid options: {list(MODEL_PATHS.keys())}")
     if model_name not in _models:
-        raise ValueError(
-            f"Model '{model_name}' not loaded. Available: {list(_models.keys())}"
+        raise RuntimeError(
+            f"Model '{model_name}' artifact not loaded on disk. Available: {list(_models.keys())}"
         )
 
     # Build single-row DataFrame
