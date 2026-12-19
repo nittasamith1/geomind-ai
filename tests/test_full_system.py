@@ -17,6 +17,7 @@ Verifies 100% of Classical ML, Cloud Infrastructure, and AI Modules:
 13. Executive AI Traffic Intelligence Report (/ai/report)
 """
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -26,11 +27,28 @@ if str(BASE_DIR) not in sys.path:
 
 from fastapi.testclient import TestClient
 from api.main import app
+from api.firestore_client import TELEMETRY_FILE
+from api.storage_client import MIRROR_ROOT
 
 client = TestClient(app)
 
 
 def test_system():
+    had_mirror = MIRROR_ROOT.exists()
+    had_telemetry = TELEMETRY_FILE.exists()
+    orig_telemetry = TELEMETRY_FILE.read_text(encoding="utf-8") if had_telemetry else None
+    try:
+        _run_system_checks()
+    finally:
+        if not had_mirror and MIRROR_ROOT.parent.exists():
+            shutil.rmtree(MIRROR_ROOT.parent, ignore_errors=True)
+        if had_telemetry and orig_telemetry is not None:
+            TELEMETRY_FILE.write_text(orig_telemetry, encoding="utf-8")
+        elif not had_telemetry and TELEMETRY_FILE.exists():
+            TELEMETRY_FILE.unlink(missing_ok=True)
+
+
+def _run_system_checks():
     print("=" * 75)
     print("  GeoMind AI — Full System & Intelligence Platform Verification")
     print("=" * 75)
