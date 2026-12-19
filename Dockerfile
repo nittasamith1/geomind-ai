@@ -23,10 +23,12 @@ RUN pip install --no-cache-dir --upgrade pip \
 # Copy the full application source
 COPY . .
 
-# Cloud Run passes the PORT environment variable (default 8080)
+# Cloud Run / Render pass the PORT environment variable
 ENV PORT=8080
 ENV ENVIRONMENT=production
 ENV LOG_LEVEL=INFO
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
 
 # Expose the port
 EXPOSE 8080

@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: geomind-ai-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: GCP_PROJECT_ID
+        value: geomind---ai
+      - key: FIREBASE_PROJECT_ID
+        value: geomind---ai
+      - key: FIREBASE_STORAGE_BUCKET
+        value: geomind---ai.firebasestorage.app
+      - key: FIRESTORE_COLLECTION
+        value: predictions
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: CORS_ORIGINS
+        value: https://geomind---ai.web.app,https://geomind---ai.firebaseapp.com,http://localhost:8000,http://127.0.0.1:8000
+      - key: GEMINI_API_KEY
+        sync: false
