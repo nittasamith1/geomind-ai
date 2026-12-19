@@ -1727,17 +1727,16 @@
     }
   /* ── END NEW CODE ── */
     /* ── Backend API URL Resolution ──────────────── */
+    const PROD_RENDER_API = 'https://geomind-ai-rh57.onrender.com';
+    const isHostedProd = ['geomind---ai.web.app', 'geomind---ai.firebaseapp.com'].includes(window.location.hostname);
+    const isLocalFileOrPreview = (window.location.protocol === 'file:' || ['5500', '3000', '5173'].includes(window.location.port));
     let savedApiBase = (localStorage.getItem('geomind_api_base') || '').trim();
-    let API_BASE = savedApiBase || (
-      (window.location.protocol === 'file:' || ['5500', '3000', '5173'].includes(window.location.port))
-        ? 'http://127.0.0.1:8000'
-        : ''
-    );
+    let API_BASE = savedApiBase || (isHostedProd ? PROD_RENDER_API : (isLocalFileOrPreview ? 'http://127.0.0.1:8000' : ''));
 
     function configureBackendUrl() {
       const current = localStorage.getItem('geomind_api_base') || API_BASE || '';
       const input = prompt(
-        "Enter GeoMind Backend API URL:\n(e.g., https://your-tunnel.ngrok-free.app or https://geomind-api-xxx.a.run.app)\n\nLeave empty to use automatic resolution:",
+        "Enter GeoMind Backend API URL:\n(e.g., https://geomind-ai-rh57.onrender.com)\n\nLeave empty to use automatic resolution:",
         current
       );
       if (input !== null) {
@@ -1747,9 +1746,7 @@
           API_BASE = clean;
         } else {
           localStorage.removeItem('geomind_api_base');
-          API_BASE = (window.location.protocol === 'file:' || ['5500', '3000', '5173'].includes(window.location.port))
-            ? 'http://127.0.0.1:8000'
-            : '';
+          API_BASE = isHostedProd ? PROD_RENDER_API : (isLocalFileOrPreview ? 'http://127.0.0.1:8000' : '');
         }
         checkBackendHealth();
         checkAiStatus();
@@ -1759,26 +1756,21 @@
 
     const CANDIDATE_API_BASES = [
       API_BASE,
-      '',
-      'http://127.0.0.1:8000',
-      'http://localhost:8000',
-      'http://127.0.0.1:8080',
-      'http://localhost:8080',
-      'http://127.0.0.1:5000'
+      ...(isHostedProd ? [PROD_RENDER_API] : ['', 'http://127.0.0.1:8000', 'http://localhost:8000', 'http://127.0.0.1:8080', 'http://localhost:8080', 'http://127.0.0.1:5000'])
     ].filter((v, i, a) => v !== undefined && a.indexOf(v) === i);
 
     async function resolveActiveApiBase() {
-      if (localStorage.getItem('geomind_api_base')) {
+      if (localStorage.getItem('geomind_api_base') || isHostedProd) {
         return API_BASE;
       }
       try {
-        const resp = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(1200) });
+        const resp = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(1500) });
         if (resp.ok) return API_BASE;
       } catch (_) {}
 
       for (const candidate of CANDIDATE_API_BASES) {
         try {
-          const resp = await fetch(`${candidate}/health`, { signal: AbortSignal.timeout(1200) });
+          const resp = await fetch(`${candidate}/health`, { signal: AbortSignal.timeout(1500) });
           if (resp.ok) {
             API_BASE = candidate;
             return candidate;
@@ -1929,13 +1921,16 @@
       }
     }
 
-    // Check backend health on load
+    // Check backend health on load (longer timeout on hosted prod to tolerate Render free-tier cold start)
     async function checkBackendHealth() {
       const dot = document.getElementById('backendStatusDot');
       const text = document.getElementById('backendStatusText');
+      if (isHostedProd && text) {
+        text.innerHTML = 'Connecting to Render Cloud API (may take ~20–40s on cold wake-up)...';
+      }
       try {
         await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(3000) });
+        const resp = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(isHostedProd ? 45000 : 3000) });
         if (resp.ok) {
           const data = await resp.json();
           if (dot) {
@@ -1944,6 +1939,8 @@
           }
           const hostLabel = API_BASE ? ` (${API_BASE})` : '';
           text.innerHTML = `GeoMind API Connected${hostLabel} | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer; font-size:0.75rem;">⚙️ Change</span>`;
+          checkAiStatus();
+          updateStorageStatus();
         } else {
           throw new Error('Degraded');
         }
@@ -1953,7 +1950,9 @@
           dot.style.boxShadow = '0 0 8px #ef4444';
         }
         if (text) {
-          if (window.location.protocol === 'https:') {
+          if (isHostedProd) {
+            text.innerHTML = 'Cloud API waking up or unreachable — <span onclick="checkBackendHealth()" style="color:#60a5fa; text-decoration:underline; cursor:pointer; font-weight:600;">Retry</span> | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer;">Set API URL</span>';
+          } else if (window.location.protocol === 'https:') {
             text.innerHTML = 'Backend Offline — Local? Open <a href="http://localhost:8000" style="color:#60a5fa; text-decoration:underline; font-weight:600;">http://localhost:8000</a> | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer;">Set API URL</span>';
           } else {
             text.innerHTML = 'Backend Offline — Run: python main.py | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer;">Set API URL</span>';

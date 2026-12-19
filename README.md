@@ -16,7 +16,11 @@
 >
 > It predicts interstate traffic volume strictly from meteorological and temporal signals (requiring **zero prior sensor traffic volume**), explains predictions via mathematically grounded game-theoretic attributions, simulates counterfactual weather scenarios, and provides interactive natural-language decision support.
 >
-> 🚀 **Live Web Dashboard:** [https://geomind---ai.web.app](https://geomind---ai.web.app) (Firebase Hosting CDN) · Cloud Firestore Telemetry (`geomind---ai`) · Containerized FastAPI Backend for Google Cloud Run
+> 🚀 **Live Production Demo (Zero Setup):**
+> - **Web Dashboard (Firebase Hosting):** [https://geomind---ai.web.app](https://geomind---ai.web.app)
+> - **Live REST API (Render Docker):** [https://geomind-ai-rh57.onrender.com](https://geomind-ai-rh57.onrender.com) · [Swagger Docs](https://geomind-ai-rh57.onrender.com/docs) · [Health Telemetry](https://geomind-ai-rh57.onrender.com/health)
+>
+> *(Note: Backend runs on Render Free Tier and may take ~20–40s to wake up on the first request after idle sleep.)*
 
 ![GeoMind AI Results & Evaluation Overview](docs/images/results_dashboard_card.png)
 
@@ -404,10 +408,10 @@ LLM_MODEL=gemini-3.5-flash-lite
 
 ### 3. Launch Local Server
 ```bash
-python -m uvicorn api.main:app --host 0.0.0.0 --port 8080 --reload
+python main.py
 ```
-- 🌐 **Web Dashboard:** [http://localhost:8080](http://localhost:8080)
-- 📖 **Interactive Swagger Documentation:** [http://localhost:8080/docs](http://localhost:8080/docs)
+- 🌐 **Web Dashboard:** [http://localhost:8000](http://localhost:8000)
+- 📖 **Interactive Swagger Documentation:** [http://localhost:8000/docs](http://localhost:8000/docs)
 - 🤖 **AI Assistant Interface:** Open the Web Dashboard and click **🤖 AI Assistant** or **⚡ What-If Sim** tabs.
 
 ---
