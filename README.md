@@ -2,6 +2,7 @@
 
 [![CI Build](https://github.com/nittasamith1/geomind-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/nittasamith1/geomind-ai/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Firebase%20Hosting-FFCA28?style=flat-square&logo=firebase&logoColor=black)](https://geomind---ai.web.app)
+[![Live API](https://img.shields.io/badge/Live%20API-Render%20Docker-46E3B7?style=flat-square&logo=render&logoColor=black)](https://geomind-ai-rh57.onrender.com/docs)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111+-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![LangChain](https://img.shields.io/badge/LangChain-1.5+-1C3C3C?style=flat-square&logo=chainlink&logoColor=white)](https://python.langchain.com)
@@ -49,7 +50,7 @@ flowchart TD
         Swagger["OpenAPI / Swagger Docs (/docs)"]
     end
 
-    subgraph API_GW["FastAPI Gateway (Google Cloud Run / Uvicorn)"]
+    subgraph API_GW["FastAPI Gateway (Render Docker / Cloud Run)"]
         Main["FastAPI Router & SlowAPI Limiter (api/main.py)"]
         AIRoutes["AI Router (api/ai_routes.py)"]
         MLRoutes["ML & Cloud Routes (/predict, /compare, /analytics, /health)"]
@@ -436,38 +437,39 @@ python tests/test_full_system.py
 
 ---
 
-## 🐳 Docker & Cloud Run Deployment
+## 🐳 Docker, Render & Cloud Run Deployment
 
-GeoMind AI is fully containerized and production-ready for Google Cloud Run:
+GeoMind AI is containerized (`Dockerfile`) and supports both zero-cost **Render Blueprint (`render.yaml`)** and **Google Cloud Run** deployments:
 
-### 1. Build and Run Container Locally
+### 1. Live Production Endpoints
+- **Frontend SPA (Firebase Hosting):** `https://geomind---ai.web.app`
+- **Backend REST API (Render Docker):** `https://geomind-ai-rh57.onrender.com`
+- **Swagger / OpenAPI Docs:** `https://geomind-ai-rh57.onrender.com/docs`
+
+### 2. Deploy via Render Blueprint (`render.yaml`, Free Tier)
+1. Push to `main` (includes `Dockerfile` and `render.yaml`).
+2. In Render Dashboard → **New +** → **Blueprint** → select `nittasamith1/geomind-ai`.
+3. Supply `GEMINI_API_KEY` when prompted (`sync: false`) and click **Apply**.
+
+### 3. Build and Run Container Locally
 ```bash
-# Build the Docker image
 docker build -t geomind-ai:latest .
-
-# Run container on port 8080
 docker run -p 8080:8080 -e PORT=8080 -e GEMINI_API_KEY="your-api-key" geomind-ai:latest
 ```
 
-### 2. Deploy to Google Cloud Run + Firebase
+### 4. Deploy to Google Cloud Run + Firebase Hosting
 ```bash
-# Authenticate
 gcloud auth login
-gcloud config set project your-gcp-project-id
-
-# Build container via Google Cloud Build
-gcloud builds submit --tag gcr.io/your-gcp-project-id/geomind-api:latest
-
-# Deploy container to Cloud Run
+gcloud config set project geomind---ai
+gcloud builds submit --tag gcr.io/geomind---ai/geomind-api:latest
 gcloud run deploy geomind-api \
-  --image gcr.io/your-gcp-project-id/geomind-api:latest \
+  --image gcr.io/geomind---ai/geomind-api:latest \
   --platform managed \
   --region us-central1 \
   --allow-unauthenticated \
-  --set-env-vars ENVIRONMENT=production,PORT=8080
+  --set-env-vars ENVIRONMENT=production,PORT=8080,LLM_MODEL=gemini-3.5-flash-lite
 
-# Deploy Frontend to Firebase Hosting
-firebase deploy --only hosting
+firebase deploy --only hosting --project geomind---ai
 ```
 
 ---
@@ -481,7 +483,7 @@ Key accomplishments and technologies demonstrated in GeoMind AI:
 > - **Implemented Transparent Explainable AI (XAI) using SHAP TreeExplainer**, decomposing individual tree ensemble predictions into mathematically exact additive Shapley attributions ($\sum \phi_i$) and positive/negative traffic drivers.
 > - **Orchestrated Agentic Workflows with LangGraph (`StateGraph`) and LangChain**, designing conditional cyclic state machines that dynamically route user queries across prediction, comparison, SHAP explainability, and analytics tools.
 > - **Built a Counterfactual What-If Scenario Simulator**, evaluating differential capacity utilization and microclimate impacts between multi-variable commuter scenarios.
-> - **Deployed Production Microservices on Google Cloud Run & Firebase Hosting**, configuring Docker multi-stage builds, Cloud Firestore telemetry, and sub-2ms model inference with zero-crash offline resilience.
+> - **Deployed Production Microservices on Render (Docker) & Firebase Hosting**, configuring `Dockerfile`/`render.yaml`, GitHub Actions CI, `slowapi` rate limiting, `/health` circuit-breaker telemetry, and zero-crash offline resilience.
 
 ---
 
@@ -535,9 +537,10 @@ GeoMind/
 │   ├── test_shap.py            # SHAP additivity & attribution tests
 │   └── test_workflow.py        # LangGraph StateGraph workflow tests
 ├── .gitattributes              # Linguist language normalization for Python
-├── Dockerfile                  # Container definition for Google Cloud Run
+├── Dockerfile                  # Container definition (Render / Cloud Run)
 ├── firebase.json               # Firebase Hosting & Storage rules config
 ├── main.py                     # Local entrypoint with automatic port fallback
+├── render.yaml                 # Render Blueprint for free-tier Docker deployment
 ├── requirements.txt            # Production dependencies
 ├── requirements-dev.txt        # Development & benchmark dependencies
 ├── run_pipeline.py             # End-to-end ML training pipeline runner

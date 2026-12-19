@@ -105,3 +105,13 @@ All AI modules are covered by dedicated test suites under `tests/`:
 | `tests/test_workflow.py` | LangGraph `StateGraph` compilation, `predict -> explain -> respond` chaining, comparison/analytics/QA routes |
 | `tests/test_scenario_and_reports.py` | Counterfactual scenario simulation deltas, executive report compilation, `/ai/scenario` and `/ai/report` endpoints |
 | `tests/test_full_system.py` | Full 13-stage end-to-end integration test across Classical ML, Cloud Storage, Firestore analytics, and all 5 AI capabilities |
+| `tests/benchmark_ai_eval.py` | 30-prompt LangGraph intent accuracy (`100.0%`) and anti-hallucination grounding (`100.0%`) evaluation suite |
+| `tests/benchmark_api_load.py` | 100-concurrent-request async load and p50/p95/p99 latency benchmark (`POST /predict` & `POST /ai/explain`) |
+
+---
+
+## 7. Live Production Deployment
+
+- **Frontend (Firebase Hosting):** `https://geomind---ai.web.app`
+- **Backend API (Render Docker Free Tier):** `https://geomind-ai-rh57.onrender.com` ([Swagger Docs](https://geomind-ai-rh57.onrender.com/docs))
+- **Runtime Alignment:** Production dependencies pin `xgboost>=3.1.0`, `scikit-learn>=1.8.0`, and `shap>=0.50.0` so XGBoost 3.x serialized `base_score` vectors and SHAP `TreeExplainer` base expectations unpickle identically in Docker and CI environments (`5,581.4 veh/hr` = `3,265.0` baseline + `2,316.4` SHAP shift).

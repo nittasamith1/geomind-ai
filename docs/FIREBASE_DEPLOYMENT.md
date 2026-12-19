@@ -1,6 +1,6 @@
 # GeoMind — Firebase + Cloud Run Deployment Guide
 
-This guide provides step-by-step instructions for deploying **GeoMind AI Urban Traffic Forecasting** on **Firebase Hosting** (frontend) and **Google Cloud Run** (FastAPI backend), with **Cloud Firestore** for prediction logging.
+This guide provides step-by-step instructions for deploying **GeoMind AI Urban Traffic Forecasting** on **Firebase Hosting** (`https://geomind---ai.web.app`) and **Render Docker Free Tier** (`https://geomind-ai-rh57.onrender.com`) or **Google Cloud Run**, with **Cloud Firestore** for prediction telemetry.
 
 ---
 
@@ -8,28 +8,26 @@ This guide provides step-by-step instructions for deploying **GeoMind AI Urban T
 
 ```
                                   ┌──────────────────────────────────────┐
-                                  │         Firebase Hosting              │
- ┌─────────────────┐              │   https://geomind-ai.web.app          │
- │  Client Browser │ ─────────►  │   frontend/index.html  (SPA)          │
- └─────────────────┘              │                                       │
-                                  │  Rewrites: /api/** ──────────────┐    │
-                                  └──────────────────────────────────│────┘
-                                                                      │
-                                  ┌───────────────────────────────────▼──┐
-                                  │         Google Cloud Run              │
-                                  │   geomind-api  (Docker + Uvicorn)     │
-                                  │                                        │
-                                  │   GET  /health                         │
-                                  │   GET  /docs  (OpenAPI)                │
-                                  │   GET  /models                         │
-                                  │   POST /predict ──────────────────┐    │
-                                  └───────────────────────────────────│────┘
-                                                                       │
-                                  ┌────────────────────────────────────▼──┐
-                                  │         Cloud Firestore               │
-                                  │   Collection: predictions              │
-                                  │   (prediction logs & analytics)        │
-                                  └────────────────────────────────────────┘
+                                  │         Firebase Hosting             │
+ ┌─────────────────┐              │   https://geomind---ai.web.app       │
+ │  Client Browser │ ─────────►   │   frontend/index.html (SPA)          │
+ └─────────────────┘              └───────────────────┬──────────────────┘
+                                                      │ HTTPS + CORS
+                                  ┌───────────────────▼──────────────────┐
+                                  │   Render Docker / Google Cloud Run   │
+                                  │   https://geomind-ai-rh57.onrender.com
+                                  │                                      │
+                                  │   GET  /health  | /ai/status         │
+                                  │   GET  /docs    | /ai/report         │
+                                  │   POST /predict | /ai/chat           │
+                                  │   POST /ai/explain | /ai/scenario    │
+                                  └───────────────────┬──────────────────┘
+                                                      │
+                                  ┌───────────────────▼──────────────────┐
+                                  │         Cloud Firestore              │
+                                  │   Project: geomind---ai              │
+                                  │   Collection: predictions            │
+                                  └──────────────────────────────────────┘
 ```
 
 ---
@@ -88,20 +86,20 @@ The backend will automatically create the `predictions` collection on the first 
 ```bash
 # Clone the repository
 git clone https://github.com/nittasamith1/geomind-ai.git
-cd GeoMind
+cd geomind-ai
 
 # Log in to Firebase
 firebase login
 
 # Set the active Firebase project
-firebase use geomind-ai   # ← replace with your project ID
+firebase use geomind---ai
 ```
 
 Verify `.firebaserc` contains your project:
 ```json
 {
   "projects": {
-    "default": "geomind-ai"
+    "default": "geomind---ai"
   }
 }
 ```
@@ -153,7 +151,17 @@ python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
 
 ---
 
-## 7. Deploy the FastAPI Backend to Cloud Run
+## 7. Deploy the Backend (Option A: Render Free Tier — Live Production)
+
+GeoMind AI includes a `render.yaml` Blueprint for zero-cost Docker deployment:
+
+1. Push your repository to GitHub `main`.
+2. In **Render Dashboard** → **New +** → **Blueprint** (or **Web Service**) → select `nittasamith1/geomind-ai`.
+3. Runtime: **Docker**, Plan: **Free ($0/month)**, Health Check Path: `/health`.
+4. Add environment variables (`ENVIRONMENT=production`, `GCP_PROJECT_ID=geomind---ai`, `LLM_MODEL=gemini-3.5-flash-lite`, `CORS_ORIGINS=https://geomind---ai.web.app,https://geomind---ai.firebaseapp.com`, and `GEMINI_API_KEY`).
+5. Live production backend: **https://geomind-ai-rh57.onrender.com**
+
+## 7B. Deploy the FastAPI Backend to Google Cloud Run (Optional)
 
 **Step 1 — Authenticate:**
 ```bash
@@ -202,24 +210,25 @@ You'll get a URL like: `https://geomind-api-xxxxxxxx-uc.a.run.app`
 Firebase Hosting serves the `frontend/index.html` SPA and proxies `/api/**` requests to Cloud Run automatically via `firebase.json` rewrites.
 
 ```bash
-firebase deploy --only hosting --project geomind-ai
+firebase deploy --only hosting --project geomind---ai
 ```
 
 Expected output:
 ```text
-=== Deploying to 'geomind-ai'...
+=== Deploying to 'geomind---ai'...
 
 i  deploying hosting
-i  hosting[geomind-ai]: beginning deploy...
-✔  hosting[geomind-ai]: file upload complete
-i  hosting[geomind-ai]: finalizing version...
-✔  hosting[geomind-ai]: version finalized
-✔  hosting[geomind-ai]: release complete
+i  hosting[geomind---ai]: beginning deploy...
+i  hosting[geomind---ai]: found 1 files in frontend
+✔  hosting[geomind---ai]: file upload complete
+i  hosting[geomind---ai]: finalizing version...
+✔  hosting[geomind---ai]: version finalized
+✔  hosting[geomind---ai]: release complete
 
 ✔  Deploy complete!
 
-Project Console: https://console.firebase.google.com/project/geomind-ai/overview
-Hosting URL: https://geomind-ai.web.app
+Project Console: https://console.firebase.google.com/project/geomind---ai/overview
+Hosting URL: https://geomind---ai.web.app
 ```
 
 ---
@@ -228,7 +237,7 @@ Hosting URL: https://geomind-ai.web.app
 
 ### Health Check
 ```bash
-curl https://geomind-api-xxxxxxxx-uc.a.run.app/health
+curl https://geomind-ai-rh57.onrender.com/health
 ```
 Expected response:
 ```json
@@ -239,20 +248,20 @@ Expected response:
   "models_loaded": {
     "preprocessor": true,
     "xgboost": true,
-    "random_forest": true,
+    "random_forest": false,
     "ridge_regression": true
   },
-  "api_version": "4.0.0"
+  "api_version": "5.0.0"
 }
 ```
 
 ### Inference Test
 ```bash
-curl -X POST "https://geomind-api-xxxxxxxx-uc.a.run.app/predict" \
+curl -X POST "https://geomind-ai-rh57.onrender.com/predict" \
   -H "Content-Type: application/json" \
   -d '{
     "observation": {
-      "date_time": "2026-10-01T08:00:00",
+      "date_time": "2026-10-15T08:00:00",
       "temp": 288.15,
       "rain_1h": 0.0,
       "snow_1h": 0.0,
@@ -267,10 +276,11 @@ curl -X POST "https://geomind-api-xxxxxxxx-uc.a.run.app/predict" \
 ### Public Access URLs
 | Endpoint | URL |
 |----------|-----|
-| 🌐 **Web Dashboard** | `https://geomind-ai.web.app` |
-| 🔮 **Predict API** | `https://geomind-api-*.run.app/predict` |
-| 📖 **Swagger Docs** | `https://geomind-api-*.run.app/docs` |
-| 🩺 **Health Check** | `https://geomind-api-*.run.app/health` |
+| 🌐 **Web Dashboard** | `https://geomind---ai.web.app` |
+| 🔮 **Predict API** | `https://geomind-ai-rh57.onrender.com/predict` |
+| 🤖 **AI Chat API** | `https://geomind-ai-rh57.onrender.com/ai/chat` |
+| 📖 **Swagger Docs** | `https://geomind-ai-rh57.onrender.com/docs` |
+| 🩺 **Health Check** | `https://geomind-ai-rh57.onrender.com/health` |
 
 ---
 
@@ -322,7 +332,7 @@ firebase deploy --only hosting
 - Ensure your Firebase Hosting URL is in the `CORS_ORIGINS` environment variable on Cloud Run:
   ```bash
   gcloud run services update geomind-api \
-      --set-env-vars "CORS_ORIGINS=https://geomind-ai.web.app,https://geomind-ai.firebaseapp.com"
+      --set-env-vars "CORS_ORIGINS=https://geomind---ai.web.app,https://geomind---ai.firebaseapp.com"
   ```
 
 ### ❌ Firestore permission denied
