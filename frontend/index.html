@@ -1726,48 +1726,22 @@
       });
     }
   /* ── END NEW CODE ── */
-    /* ── Backend API URL Resolution ──────────────── */
+    /* ── Direct Backend API Resolution (No Manual URL Prompt) ─── */
     const PROD_RENDER_API = 'https://geomind-ai-rh57.onrender.com';
     const isHostedProd = ['geomind---ai.web.app', 'geomind---ai.firebaseapp.com'].includes(window.location.hostname);
     const isLocalFileOrPreview = (window.location.protocol === 'file:' || ['5500', '3000', '5173'].includes(window.location.port));
-    let savedApiBase = (localStorage.getItem('geomind_api_base') || '').trim();
-    let API_BASE = savedApiBase || (isHostedProd ? PROD_RENDER_API : (isLocalFileOrPreview ? 'http://127.0.0.1:8000' : ''));
+    let API_BASE = isHostedProd ? PROD_RENDER_API : (isLocalFileOrPreview ? 'http://127.0.0.1:8000' : '');
 
-    function configureBackendUrl() {
-      const current = localStorage.getItem('geomind_api_base') || API_BASE || '';
-      const input = prompt(
-        "Enter GeoMind Backend API URL:\n(e.g., https://geomind-ai-rh57.onrender.com)\n\nLeave empty to use automatic resolution:",
-        current
-      );
-      if (input !== null) {
-        const clean = input.trim().replace(/\/+$/, '');
-        if (clean) {
-          localStorage.setItem('geomind_api_base', clean);
-          API_BASE = clean;
-        } else {
-          localStorage.removeItem('geomind_api_base');
-          API_BASE = isHostedProd ? PROD_RENDER_API : (isLocalFileOrPreview ? 'http://127.0.0.1:8000' : '');
-        }
-        checkBackendHealth();
-        checkAiStatus();
-        updateStorageStatus();
-      }
-    }
-
-    const CANDIDATE_API_BASES = [
-      API_BASE,
-      ...(isHostedProd ? [PROD_RENDER_API] : ['', 'http://127.0.0.1:8000', 'http://localhost:8000', 'http://127.0.0.1:8080', 'http://localhost:8080', 'http://127.0.0.1:5000'])
-    ].filter((v, i, a) => v !== undefined && a.indexOf(v) === i);
+    const CANDIDATE_API_BASES = isHostedProd
+      ? [PROD_RENDER_API]
+      : [API_BASE, '', 'http://127.0.0.1:8000', 'http://localhost:8000', 'http://127.0.0.1:8080', 'http://localhost:8080']
+          .filter((v, i, a) => v !== undefined && a.indexOf(v) === i);
 
     async function resolveActiveApiBase() {
-      if (localStorage.getItem('geomind_api_base') || isHostedProd) {
+      if (isHostedProd) {
+        API_BASE = PROD_RENDER_API;
         return API_BASE;
       }
-      try {
-        const resp = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(1500) });
-        if (resp.ok) return API_BASE;
-      } catch (_) {}
-
       for (const candidate of CANDIDATE_API_BASES) {
         try {
           const resp = await fetch(`${candidate}/health`, { signal: AbortSignal.timeout(1500) });
@@ -1926,19 +1900,17 @@
       const dot = document.getElementById('backendStatusDot');
       const text = document.getElementById('backendStatusText');
       if (isHostedProd && text) {
-        text.innerHTML = 'Connecting to Render Cloud API (may take ~20–40s on cold wake-up)...';
+        text.textContent = 'Connecting to Cloud AI Backend...';
       }
       try {
         await resolveActiveApiBase();
         const resp = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(isHostedProd ? 45000 : 3000) });
         if (resp.ok) {
-          const data = await resp.json();
           if (dot) {
             dot.style.background = '#10b981';
             dot.style.boxShadow = '0 0 8px #10b981';
           }
-          const hostLabel = API_BASE ? ` (${API_BASE})` : '';
-          text.innerHTML = `GeoMind API Connected${hostLabel} | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer; font-size:0.75rem;">⚙️ Change</span>`;
+          text.textContent = isHostedProd ? 'GeoMind Cloud API Connected' : 'GeoMind API Connected';
           checkAiStatus();
           updateStorageStatus();
         } else {
@@ -1950,13 +1922,9 @@
           dot.style.boxShadow = '0 0 8px #ef4444';
         }
         if (text) {
-          if (isHostedProd) {
-            text.innerHTML = 'Cloud API waking up or unreachable — <span onclick="checkBackendHealth()" style="color:#60a5fa; text-decoration:underline; cursor:pointer; font-weight:600;">Retry</span> | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer;">Set API URL</span>';
-          } else if (window.location.protocol === 'https:') {
-            text.innerHTML = 'Backend Offline — Local? Open <a href="http://localhost:8000" style="color:#60a5fa; text-decoration:underline; font-weight:600;">http://localhost:8000</a> | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer;">Set API URL</span>';
-          } else {
-            text.innerHTML = 'Backend Offline — Run: python main.py | <span onclick="configureBackendUrl()" style="color:#a78bfa; text-decoration:underline; cursor:pointer;">Set API URL</span>';
-          }
+          text.innerHTML = isHostedProd
+            ? 'Cloud API waking up — <span onclick="checkBackendHealth()" style="color:#60a5fa; text-decoration:underline; cursor:pointer; font-weight:600;">Retry</span>'
+            : 'Backend Offline — Run: python main.py';
         }
       }
     }
@@ -2108,15 +2076,11 @@
 
         renderPredictionResult(data);
       } catch (err) {
-        if (window.location.protocol === 'https:') {
-          showError(
-            `Unable to connect to backend from Firebase Hosting (HTTPS). Modern web browsers block cloud HTTPS websites from calling your personal computer's http://localhost:8000 (Mixed Content security policy).<br><br>` +
-            `👉 <strong>Recommended Solution:</strong> Open the application directly at <a href="http://localhost:8000" style="color:#60a5fa; text-decoration:underline; font-weight:700;">http://localhost:8000</a> where your local backend is running.<br><br>` +
-            `Alternatively, if you use a tunnel (e.g. ngrok / cloudflared) or deployed Cloud Run URL, click <a href="#" onclick="configureBackendUrl(); return false;" style="color:#a78bfa; text-decoration:underline; font-weight:700;">Set API URL</a> to connect it.`
-          );
-        } else {
-          showError(`Unable to connect to GeoMind prediction backend. Please ensure the backend server is running on port 8000 (run: python main.py).`);
-        }
+        showError(
+          isHostedProd
+            ? 'Cloud backend is still waking up or temporarily busy. Please wait a few seconds and try predicting again.'
+            : 'Unable to connect to GeoMind backend. Please ensure the server is running (run: python main.py).'
+        );
       } finally {
         btn.disabled = false;
         btnText.textContent = 'Predict Traffic Volume';
@@ -2154,6 +2118,12 @@
       document.getElementById('resTimestamp').textContent = data.input_datetime.slice(11, 16);
       document.getElementById('resCongestion').textContent = pct + '% Cap';
       document.getElementById('resLatency').textContent = data.inference_ms + ' ms';
+
+      // Reset SHAP panel when a new forecast runs so stale attributions are never displayed
+      const shapBox = document.getElementById('shapExplanationBox');
+      const shapBtn = document.getElementById('btnExplainShap');
+      if (shapBox) shapBox.style.display = 'none';
+      if (shapBtn) shapBtn.innerHTML = '<span>🔍</span> Explain Prediction with SHAP';
 
       resultCard.classList.add('visible');
       resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2369,28 +2339,129 @@
       }
     }
 
+    function formatInlineMarkdown(s) {
+      return s
+        .replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08); padding:2px 6px; border-radius:4px; font-family:\'JetBrains Mono\', monospace; font-size:0.85em; color:#38bdf8;">$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#f8fafc;">$1</strong>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    }
+
+    function formatMarkdownToHtml(rawText) {
+      const escaped = String(rawText || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      const lines = escaped.split('\n');
+      let html = '';
+      let inUl = false;
+      let inOl = false;
+      let tableRows = [];
+
+      const closeLists = () => {
+        if (inUl) { html += '</ul>'; inUl = false; }
+        if (inOl) { html += '</ol>'; inOl = false; }
+      };
+
+      const flushTable = () => {
+        if (!tableRows.length) return;
+        const rows = tableRows.filter(r => !/^\|[\s\-:|]+\|$/.test(r.trim()));
+        if (rows.length) {
+          html += '<div style="overflow-x:auto; margin:8px 0;"><table style="width:100%; border-collapse:collapse; font-size:0.84rem;">';
+          rows.forEach((r, idx) => {
+            const cells = r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+            const tag = idx === 0 ? 'th' : 'td';
+            const style = idx === 0
+              ? 'text-align:left; padding:6px 10px; border-bottom:1px solid rgba(255,255,255,0.18); color:#c4b5fd; font-weight:700;'
+              : 'padding:6px 10px; border-bottom:1px solid rgba(255,255,255,0.06); color:#e2e8f0;';
+            html += '<tr>' + cells.map(c => `<${tag} style="${style}">${formatInlineMarkdown(c)}</${tag}>`).join('') + '</tr>';
+          });
+          html += '</table></div>';
+        }
+        tableRows = [];
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (line.startsWith('|') && line.endsWith('|')) {
+          closeLists();
+          tableRows.push(line);
+          continue;
+        }
+        flushTable();
+
+        if (!line) {
+          closeLists();
+          html += '<div style="height:6px;"></div>';
+          continue;
+        }
+        if (/^---+$/.test(line)) {
+          closeLists();
+          html += '<hr style="border:none; border-top:1px solid rgba(255,255,255,0.1); margin:8px 0;"/>';
+          continue;
+        }
+        if (line.startsWith('#### ')) {
+          closeLists();
+          html += `<div style="font-weight:700; font-size:0.9rem; color:#38bdf8; margin:10px 0 4px 0;">${formatInlineMarkdown(line.slice(5))}</div>`;
+          continue;
+        }
+        if (line.startsWith('### ')) {
+          closeLists();
+          html += `<div style="font-weight:800; font-size:1.02rem; color:#c4b5fd; margin:4px 0 6px 0;">${formatInlineMarkdown(line.slice(4))}</div>`;
+          continue;
+        }
+        if (line.startsWith('# ')) {
+          closeLists();
+          html += `<div style="font-weight:800; font-size:1.1rem; color:#ffffff; margin:4px 0 8px 0;">${formatInlineMarkdown(line.slice(2))}</div>`;
+          continue;
+        }
+        const ulMatch = line.match(/^[-*•]\s+(.*)$/);
+        if (ulMatch) {
+          if (inOl) { html += '</ol>'; inOl = false; }
+          if (!inUl) { html += '<ul style="margin:4px 0 6px 0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">'; inUl = true; }
+          html += `<li style="line-height:1.55;">${formatInlineMarkdown(ulMatch[1])}</li>`;
+          continue;
+        }
+        const olMatch = line.match(/^\d+\.\s+(.*)$/);
+        if (olMatch) {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (!inOl) { html += '<ol style="margin:4px 0 6px 0; padding-left:20px; display:flex; flex-direction:column; gap:4px;">'; inOl = true; }
+          html += `<li style="line-height:1.55;">${formatInlineMarkdown(olMatch[1])}</li>`;
+          continue;
+        }
+
+        closeLists();
+        html += `<div style="line-height:1.6; margin-bottom:4px;">${formatInlineMarkdown(line)}</div>`;
+      }
+
+      flushTable();
+      closeLists();
+      return html;
+    }
+
+    const TOOL_DISPLAY_NAMES = {
+      execute_traffic_prediction: 'XGBoost Forecast + SHAP',
+      execute_shap_explanation: 'SHAP Attribution',
+      execute_model_comparison: 'Model Comparison',
+      execute_traffic_analytics: 'Telemetry Analytics',
+    };
+
     function appendChatBubble(role, text, latencyMs, modelUsed, toolExecuted, isLiveGemini) {
       const container = document.getElementById('aiChatContainer');
       const el = document.createElement('div');
       el.className = `ai-msg ${role}`;
       const avatar = role === 'user' ? '👤' : '🤖';
 
-      let formatted = text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/^### (.*$)/gim, '<div style="font-weight:800; font-size:1.02rem; color:#c4b5fd; margin:4px 0 8px 0;">$1</div>')
-        .replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08); padding:2px 6px; border-radius:4px; font-family:\'JetBrains Mono\', monospace; color:#38bdf8;">$1</code>')
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em>$1</em>')
-        .replace(/\n/g, '<br/>');
+      const formatted = role === 'user'
+        ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')
+        : formatMarkdownToHtml(text);
 
       let meta = '';
       if (role === 'assistant') {
-        const toolBadge = toolExecuted
-          ? `<span style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3); border-radius:4px; padding:2px 6px; margin-right:6px;">✓ ML Tool: ${toolExecuted}</span>`
+        const niceTool = TOOL_DISPLAY_NAMES[toolExecuted] || toolExecuted;
+        const toolBadge = niceTool
+          ? `<span style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3); border-radius:4px; padding:2px 6px; margin-right:6px;">✓ ${niceTool}</span>`
           : '';
-        const modeLabel = isLiveGemini ? `Live ${modelUsed || 'Gemini'}` : `${modelUsed || 'Gemini'} (Offline Fallback)`;
+        const modeLabel = isLiveGemini ? 'Gemini AI' : 'Offline Mode';
         meta = `<div style="font-size:0.7rem; color:var(--text-dim); margin-top:8px; font-family:'JetBrains Mono', monospace; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">${toolBadge}<span>⚡ ${latencyMs || 0}ms • ${modeLabel}</span></div>`;
       }
 
@@ -2409,6 +2480,8 @@
     async function toggleShapExplanation() {
       const box = document.getElementById('shapExplanationBox');
       const btn = document.getElementById('btnExplainShap');
+      const summaryEl = document.getElementById('shapSummaryText');
+      const barsEl = document.getElementById('shapBarsContainer');
 
       if (box.style.display === 'block') {
         box.style.display = 'none';
@@ -2418,21 +2491,27 @@
 
       box.style.display = 'block';
       btn.innerHTML = '<span>⏳</span> Computing SHAP Attributions...';
-
-      // Gather current inputs
-      const dt = document.getElementById('dateTimeInput').value || '2026-10-01T08:00';
-      const parsedTemp = parseFloat(document.getElementById('tempInput').value);
-      const temp = Number.isNaN(parsedTemp) ? 15.0 : parsedTemp;
-      const weather = document.getElementById('weatherSelect').value || 'Clear';
-      const parsedRain = parseFloat(document.getElementById('rainInput').value);
-      const rain = Number.isNaN(parsedRain) ? 0.0 : parsedRain;
-      const parsedSnow = parseFloat(document.getElementById('snowInput').value);
-      const snow = Number.isNaN(parsedSnow) ? 0.0 : parsedSnow;
-      const parsedClouds = parseFloat(document.getElementById('cloudsInput').value);
-      const clouds = Number.isNaN(parsedClouds) ? 20.0 : parsedClouds;
-      const holiday = document.getElementById('holidaySelect').value || 'None';
+      if (summaryEl) summaryEl.textContent = '⏳ Computing SHAP feature attributions for your current forecast...';
+      if (barsEl) barsEl.innerHTML = '';
 
       try {
+        await resolveActiveApiBase();
+
+        const dtEl = document.getElementById('date_time');
+        let dt = (dtEl && dtEl.value) ? dtEl.value : '2026-10-01T08:00:00';
+        if (dt.length === 16) dt += ':00';
+
+        const parsedTemp = parseFloat(document.getElementById('temp_celsius')?.value);
+        const temp = Number.isNaN(parsedTemp) ? 20.0 : parsedTemp;
+        const weather = document.getElementById('weather_main')?.value || 'Clear';
+        const parsedRain = parseFloat(document.getElementById('rain_1h')?.value);
+        const rain = Number.isNaN(parsedRain) ? 0.0 : parsedRain;
+        const parsedSnow = parseFloat(document.getElementById('snow_1h')?.value);
+        const snow = Number.isNaN(parsedSnow) ? 0.0 : parsedSnow;
+        const parsedClouds = parseFloat(document.getElementById('clouds_all')?.value);
+        const clouds = Number.isNaN(parsedClouds) ? 20.0 : parsedClouds;
+        const holiday = document.getElementById('holiday')?.value || 'None';
+
         const res = await fetch(`${API_BASE}/ai/explain`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -2452,23 +2531,18 @@
           renderShapVisualizer(data);
           btn.innerHTML = '<span>✕</span> Hide SHAP Explanation';
         } else {
-          document.getElementById('shapSummaryText').textContent = '⚠️ Could not compute SHAP: ' + (data.detail || 'Internal error');
+          if (summaryEl) summaryEl.textContent = '⚠️ Could not compute SHAP: ' + (data.detail || 'Internal error');
           btn.innerHTML = '<span>🔍</span> Retry SHAP Explanation';
         }
       } catch (err) {
-        document.getElementById('shapSummaryText').textContent = '⚠️ Network error fetching SHAP explanation.';
+        if (summaryEl) summaryEl.textContent = '⚠️ Network error fetching SHAP explanation.';
         btn.innerHTML = '<span>🔍</span> Retry SHAP Explanation';
       }
     }
 
     function renderShapVisualizer(data) {
       document.getElementById('shapBaseValPill').textContent = `Baseline (E[X]): ${data.base_value.toLocaleString()} veh/hr`;
-
-      let formattedSummary = data.natural_language_explanation
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08); padding:2px 5px; border-radius:3px; color:#38bdf8;">$1</code>')
-        .replace(/\n/g, '<br/>');
-      document.getElementById('shapSummaryText').innerHTML = formattedSummary;
+      document.getElementById('shapSummaryText').innerHTML = formatMarkdownToHtml(data.natural_language_explanation);
 
       const container = document.getElementById('shapBarsContainer');
       container.innerHTML = '';
@@ -2595,11 +2669,7 @@
           document.getElementById('simB_vol').textContent = `${data.scenario_b.predicted_volume.toLocaleString()} veh/hr`;
           document.getElementById('simB_meta').textContent = `${data.scenario_b.traffic_level} • ${data.scenario_b.congestion_capacity_pct}% Capacity`;
 
-          let formattedExp = data.ai_explanation
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08); padding:2px 5px; border-radius:3px; color:#38bdf8;">$1</code>')
-            .replace(/\n/g, '<br/>');
-          document.getElementById('simExplanation').innerHTML = formattedExp;
+          document.getElementById('simExplanation').innerHTML = formatMarkdownToHtml(data.ai_explanation);
         } else {
           alert('Scenario simulation failed: ' + (data.detail || 'Error'));
         }
@@ -2627,13 +2697,7 @@
         const res = await fetch(`${API_BASE}/ai/report?limit=200`);
         const data = await res.json();
         if (res.ok && data.status === 'success') {
-          let formatted = data.report_markdown
-            .replace(/^# (.*$)/gim, '<h2 style="color:#ffffff; font-size:1.15rem; margin-bottom:10px;">$1</h2>')
-            .replace(/^### (.*$)/gim, '<h4 style="color:#c4b5fd; font-size:0.95rem; margin:14px 0 6px 0;">$1</h4>')
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08); padding:2px 5px; border-radius:3px; color:#38bdf8;">$1</code>')
-            .replace(/\n/g, '<br/>');
-          content.innerHTML = formatted;
+          content.innerHTML = formatMarkdownToHtml(data.report_markdown);
         } else {
           content.textContent = '⚠️ ' + (data.summary || data.detail || 'Could not generate report.');
         }

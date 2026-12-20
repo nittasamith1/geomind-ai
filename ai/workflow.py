@@ -104,11 +104,11 @@ async def _synthesize_grounded_insight(user_query: str, grounded_facts: str) -> 
     llm = get_llm()
     prompt = (
         f"User Question: {user_query}\n\n"
-        f"Verified GeoMind ML/Telemetry Results:\n{grounded_facts}\n\n"
-        "Task: Provide a concise 2-3 sentence expert interpretation and 1 actionable traffic/commute "
-        "recommendation based STRICTLY on the verified metrics above. Do NOT invent or alter any numbers."
+        f"Verified Results:\n{grounded_facts}\n\n"
+        "Task: In 1–2 short, plain-English sentences, summarize what this means for a driver or planner "
+        "using ONLY the verified numbers above. Do not repeat all bullet points or use technical jargon."
     )
-    insight = await asynthesize_with_gemini(prompt_text=prompt, system_prompt=SYSTEM_PROMPT, max_tokens=260)
+    insight = await asynthesize_with_gemini(prompt_text=prompt, system_prompt=SYSTEM_PROMPT, max_tokens=160)
     return insight, llm.model_name
 
 
@@ -123,81 +123,76 @@ async def response_node(state: TrafficWorkflowState) -> Dict[str, Any]:
     if pred_data and pred_data.get("status") == "success":
         w = pred_data["weather"]
         m = pred_data["model_used"].upper()
+        dt_clean = pred_data["target_datetime"].replace("T", " ")[:16]
         lines = [
-            "### 🚦 GeoMind Traffic Forecast & Intelligence\n",
-            f"**Target Window:** `{pred_data['target_datetime']}`\n",
-            f"• **Predicted Traffic Volume:** **{pred_data['predicted_volume']:,.1f} vehicles/hour**\n",
-            f"• **Congestion Classification:** **{pred_data['traffic_level']}** ({pred_data['congestion_capacity_pct']}% of roadway capacity)\n",
-            f"• **Inference Model:** `{m}` (Latency: {pred_data['inference_ms']}ms)\n",
-            f"• **Meteorological Context:** {w['weather_main']} ({w['temp_celsius']}°C, Rain: {w['rain_1h']} mm/hr)\n\n",
-            f"**Traffic Dynamics Analysis:**\n{pred_data['summary']}\n",
+            "### 🚦 GeoMind Traffic Forecast\n",
+            f"- **When:** `{dt_clean}`",
+            f"- **Expected Volume:** **{pred_data['predicted_volume']:,.1f} vehicles/hour** (**{pred_data['traffic_level']}** · {pred_data['congestion_capacity_pct']}% capacity)",
+            f"- **Weather:** {w['weather_main']}, {w['temp_celsius']}°C (Rain: {w['rain_1h']} mm/hr)",
+            f"- **Summary:** {pred_data['summary']}",
         ]
         if shap_data and shap_data.get("status") == "success":
-            lines.append("\n**Top Driving Factors (SHAP Attribution):**")
-            for idx, feat in enumerate(shap_data.get("feature_contributions", [])[:4], start=1):
-                sign = "🔺" if feat["shap_value"] >= 0 else "🔻"
-                lines.append(f"{idx}. {sign} **{feat['feature']}**: `{feat['impact_veh_hr']}` — *{feat['description']}*")
+            lines.append("\n#### Top Driving Factors (SHAP)")
+            for feat in shap_data.get("feature_contributions", [])[:3]:
+                sign = "▲" if feat["shap_value"] >= 0 else "▼"
+                lines.append(f"- {sign} **{feat['feature']}:** `{feat['impact_veh_hr']}`")
 
         insight, active_model = await _synthesize_grounded_insight(raw_query, "\n".join(lines))
         if insight:
-            lines.append(f"\n**🤖 Gemini AI Insights & Recommendation:**\n{insight}")
-        lines.append("\n*(Generated via LangGraph workflow orchestrating XGBoost R²=0.9570 + SHAP TreeExplainer.)*")
+            lines.append(f"\n#### 💡 Quick Takeaway\n{insight}")
         return {"final_response": "\n".join(lines), "status": "success", "model_used": active_model, "used_live_gemini": bool(insight)}
 
     if shap_data and shap_data.get("status") == "success":
         lines = [
-            "### 🔍 Explainable AI (SHAP) Attribution Analysis\n",
-            f"• **XGBoost Prediction:** **{shap_data['predicted_volume']:,.1f} vehicles/hour** ({shap_data['traffic_level']})",
-            f"• **Corridor Expected Baseline ($E[X]$):** **{shap_data['base_value']:,.1f} vehicles/hour**",
-            f"• **Net SHAP Shift:** **{'+' if shap_data['net_delta_veh_hr'] >= 0 else ''}{shap_data['net_delta_veh_hr']:,.1f} veh/hr** relative to baseline.\n",
-            "**Primary Contributing Factors:**\n",
+            "### 🔍 Why This Traffic Volume Is Predicted (SHAP)\n",
+            f"- **Forecast:** **{shap_data['predicted_volume']:,.1f} vehicles/hour** ({shap_data['traffic_level']})",
+            f"- **Baseline Average:** `{shap_data['base_value']:,.1f} vehicles/hour` (Net shift: **{'+' if shap_data['net_delta_veh_hr'] >= 0 else ''}{shap_data['net_delta_veh_hr']:,.1f} veh/hr**)",
+            "\n#### Main Contributing Factors",
         ]
-        for idx, feat in enumerate(shap_data.get("feature_contributions", [])[:5], start=1):
-            sign = "🔺" if feat["shap_value"] >= 0 else "🔻"
-            lines.append(f"{idx}. {sign} **{feat['feature']}**: `{feat['impact_veh_hr']}`\n   ↳ *{feat['description']}*")
+        for feat in shap_data.get("feature_contributions", [])[:4]:
+            sign = "▲" if feat["shap_value"] >= 0 else "▼"
+            lines.append(f"- {sign} **{feat['feature']}:** `{feat['impact_veh_hr']}`")
 
         insight, active_model = await _synthesize_grounded_insight(raw_query, "\n".join(lines))
         if insight:
-            lines.append(f"\n**🤖 Gemini AI Interpretation:**\n{insight}")
-        lines.append("\n*(SHAP values represent exact additive vehicle count shifts relative to historical baseline.)*")
+            lines.append(f"\n#### 💡 Quick Takeaway\n{insight}")
         return {"final_response": "\n".join(lines), "status": "success", "model_used": active_model, "used_live_gemini": bool(insight)}
 
     if comp_data and comp_data.get("status") == "success":
+        dt_clean = comp_data["target_datetime"].replace("T", " ")[:16]
         lines = [
             "### ⚖️ Multi-Model Traffic Comparison\n",
-            f"**Target Timestamp:** `{comp_data['target_datetime']}` ({comp_data['weather']}, {comp_data['temp_celsius']}°C)\n",
-            "| Model | Predicted Volume | Congestion Tier | Roadway Cap % | Latency |",
-            "|---|---|---|---|---|",
+            f"- **Target:** `{dt_clean}` ({comp_data['weather']}, {comp_data['temp_celsius']}°C)\n",
+            "| Model | Volume | Level | Capacity |",
+            "|---|---|---|---|",
         ]
         for r in comp_data.get("results", []):
             if "predicted_volume" in r:
+                label = r["model"].replace("_", " ").title()
                 lines.append(
-                    f"| **{r['model']}** | {r['predicted_volume']:,.1f} veh/hr | {r['traffic_level']} | {r['congestion_capacity_pct']}% | {r['inference_ms']}ms |"
+                    f"| **{label}** | {r['predicted_volume']:,.1f} veh/hr | {r['traffic_level']} | {r['congestion_capacity_pct']}% |"
                 )
-        lines.append(f"\n• **Consensus Average:** **{comp_data['consensus_average_volume']:,.1f} veh/hr**")
-        lines.append(f"• **Model Spread:** {comp_data['spread_veh_hr']} veh/hr difference between estimators.")
+        lines.append(f"\n- **Model Average:** **{comp_data['consensus_average_volume']:,.1f} veh/hr** (Spread: {comp_data['spread_veh_hr']} veh/hr)")
 
         insight, active_model = await _synthesize_grounded_insight(raw_query, "\n".join(lines))
         if insight:
-            lines.append(f"\n**🤖 Gemini AI Comparative Insight:**\n{insight}")
+            lines.append(f"\n#### 💡 Quick Takeaway\n{insight}")
         return {"final_response": "\n".join(lines), "status": "success", "model_used": active_model, "used_live_gemini": bool(insight)}
 
     if ana_data and ana_data.get("status") == "success":
         busiest = ana_data.get("busiest_hour_of_day")
         busiest_str = f"{busiest:02d}:00" if busiest is not None else "N/A"
         levels_str = ", ".join(f"{k}: {v}" for k, v in ana_data.get("congestion_level_breakdown", {}).items())
-        models_str = ", ".join(f"{k}: {v}" for k, v in ana_data.get("model_usage_breakdown", {}).items())
         lines = [
             "### 📊 Cloud Telemetry & Prediction Analytics\n",
-            f"• **Total Inferences Analyzed:** **{ana_data['total_predictions_analyzed']}**\n",
-            f"• **Corridor Average Volume:** **{ana_data['average_volume_veh_hr']:,.1f} veh/hr**\n",
-            f"• **Identified Peak Commute Hour:** **{busiest_str}**\n",
-            f"• **Congestion Distribution:** {levels_str}\n",
-            f"• **Model Utilization:** {models_str}\n",
+            f"- **Predictions Analyzed:** **{ana_data['total_predictions_analyzed']}**",
+            f"- **Average Traffic Volume:** **{ana_data['average_volume_veh_hr']:,.1f} veh/hr**",
+            f"- **Busiest Hour:** **{busiest_str}**",
+            f"- **Congestion Breakdown:** {levels_str}",
         ]
         insight, active_model = await _synthesize_grounded_insight(raw_query, "\n".join(lines))
         if insight:
-            lines.append(f"**🤖 Gemini AI Telemetry Summary:**\n{insight}")
+            lines.append(f"\n#### 💡 Quick Takeaway\n{insight}")
         return {"final_response": "\n".join(lines), "status": "success", "model_used": active_model, "used_live_gemini": bool(insight)}
 
     history = state.get("history")
