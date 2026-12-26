@@ -12,6 +12,7 @@ Validates:
 
 import sys
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -19,20 +20,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from api.main import app
+from ai.assistant import get_traffic_assistant
+from ai.intent import (
+    TrafficIntent,
+    classify_user_intent,
+)
 from ai.tools import (
-    execute_traffic_prediction,
-    normalize_datetime,
-    normalize_temperature,
     execute_model_comparison,
     execute_traffic_analytics,
+    execute_traffic_prediction,
+    normalize_temperature,
 )
-from ai.intent import (
-    classify_user_intent,
-    extract_parameters_from_text,
-    TrafficIntent,
-)
-from ai.assistant import get_traffic_assistant
+from api.main import app
 
 client = TestClient(app)
 

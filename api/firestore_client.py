@@ -9,32 +9,28 @@ Manages prediction telemetry logs:
 - Provides unified `fetch_prediction_records()` for Analytics and Firebase Storage CSV exports.
 """
 
-import os
-import json
 import asyncio
-from datetime import datetime, timezone, timedelta
+import json
+import os
+import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from dotenv import load_dotenv
 
+from api.core.config import BASE_DIR, get_settings
 from src.logger import logger
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
-
 TELEMETRY_FILE = BASE_DIR / "data" / "telemetry_predictions.json"
+_telemetry_lock = threading.Lock()
 
+_settings = get_settings()
 _firestore_client = None
 _firebase_init_attempted = False
 _firebase_init_ok = False
 _firebase_init_notice: Optional[str] = None
-_firestore_collection = os.getenv("FIRESTORE_COLLECTION", "predictions")
-_gcp_project = os.getenv("GCP_PROJECT_ID") or os.getenv("FIREBASE_PROJECT_ID") or "geomind---ai"
-_storage_bucket = (
-    os.getenv("FIREBASE_STORAGE_BUCKET")
-    or os.getenv("GCP_STORAGE_BUCKET")
-    or "geomind---ai.firebasestorage.app"
-)
+_firestore_collection = _settings.firestore_collection
+_gcp_project = _settings.gcp_project_id
+_storage_bucket = _settings.firebase_storage_bucket
 
 
 def _find_service_account_file() -> Optional[str]:
@@ -156,23 +152,56 @@ def get_firestore_status() -> Dict[str, Any]:
 
 
 def _load_local_telemetry() -> List[Dict[str, Any]]:
-    if TELEMETRY_FILE.exists():
-        try:
-            with open(TELEMETRY_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
+    with _telemetry_lock:
+        if TELEMETRY_FILE.exists():
+            try:
+                with open(TELEMETRY_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    return data if isinstance(data, list) else []
+            except Exception as e:
+                logger.warning(f"Failed to read local telemetry: {e}")
     return []
 
 
 def _save_local_telemetry(records: List[Dict[str, Any]]) -> None:
     TELEMETRY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    records = records[-500:]
-    try:
-        with open(TELEMETRY_FILE, "w", encoding="utf-8") as f:
-            json.dump(records, f, indent=2, default=str)
-    except Exception as e:
-        logger.warning(f"Failed to save local telemetry: {e}")
+    trimmed = records[-500:]
+    tmp_file = TELEMETRY_FILE.with_suffix(".tmp")
+    with _telemetry_lock:
+        try:
+            with open(tmp_file, "w", encoding="utf-8") as f:
+                json.dump(trimmed, f, indent=2, default=str)
+            os.replace(tmp_file, TELEMETRY_FILE)
+        except Exception as e:
+            logger.warning(f"Failed to save local telemetry: {e}")
+            if tmp_file.exists():
+                tmp_file.unlink(missing_ok=True)
+
+
+def _append_local_telemetry(record: Dict[str, Any]) -> None:
+    """Thread-safe atomic read-modify-append to local telemetry JSON."""
+    TELEMETRY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with _telemetry_lock:
+        existing: List[Dict[str, Any]] = []
+        if TELEMETRY_FILE.exists():
+            try:
+                with open(TELEMETRY_FILE, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                    if isinstance(loaded, list):
+                        existing = loaded
+            except Exception:
+                existing = []
+        existing.append(record)
+        trimmed = existing[-500:]
+        tmp_file = TELEMETRY_FILE.with_suffix(".tmp")
+        try:
+            with open(tmp_file, "w", encoding="utf-8") as f:
+                json.dump(trimmed, f, indent=2, default=str)
+            os.replace(tmp_file, TELEMETRY_FILE)
+        except Exception as e:
+            logger.warning(f"Failed to append local telemetry: {e}")
+            if tmp_file.exists():
+                tmp_file.unlink(missing_ok=True)
 
 
 def _generate_seed_records() -> List[Dict[str, Any]]:
@@ -232,9 +261,7 @@ async def log_prediction_to_firestore(
         },
     }
 
-    local_records = _load_local_telemetry()
-    local_records.append(record)
-    _save_local_telemetry(local_records)
+    _append_local_telemetry(record)
 
     db = _get_firestore_client()
     if db:
@@ -248,8 +275,7 @@ async def log_prediction_to_firestore(
             except Exception as e:
                 logger.warning(f"Firestore remote write warning: {e}")
 
-        loop = asyncio.get_event_loop()
-        await loop.run_in_executor(None, _write)
+        await asyncio.to_thread(_write)
 
 
 def fetch_prediction_records(limit: int = 200) -> List[Dict[str, Any]]:

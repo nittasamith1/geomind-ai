@@ -11,6 +11,7 @@ Validates:
 
 import sys
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -18,11 +19,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from api.main import app
-from ai.shap_explainer import get_shap_explainer, explain_prediction
-from ai.tools import execute_shap_explanation
 from ai.assistant import get_traffic_assistant
-from ai.intent import classify_user_intent, TrafficIntent
+from ai.intent import TrafficIntent, classify_user_intent
+from ai.shap_explainer import get_shap_explainer
+from ai.tools import execute_shap_explanation
+from api.main import app
 
 client = TestClient(app)
 

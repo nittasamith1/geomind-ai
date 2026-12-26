@@ -1,24 +1,25 @@
 rules_version = '2';
 
-// Firebase Storage Rules for GeoMind
+// Firebase Storage Security Rules for GeoMind AI
+// Note: Admin SDK (FastAPI backend service account) bypasses client rules safely.
+// Unauthenticated internet clients cannot overwrite or delete bucket artifacts.
 service firebase.storage {
   match /b/{bucket}/o {
-    // Model artifacts, preprocessors, reports, and exported prediction datasets
+    // Public read access for published ML model artifacts; writes require Firebase Auth
     match /models/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if request.auth != null;
     }
+    // Exports and reports require Firebase authentication
     match /reports/{allPaths=**} {
-      allow read: if true;
-      allow write: if true;
+      allow read, write: if request.auth != null;
     }
     match /exports/{allPaths=**} {
-      allow read: if true;
-      allow write: if true;
+      allow read, write: if request.auth != null;
     }
+    // Deny all other arbitrary paths by default
     match /{allPaths=**} {
-      allow read: if true;
-      allow write: if true;
+      allow read, write: if false;
     }
   }
 }

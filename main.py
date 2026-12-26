@@ -10,6 +10,7 @@ import os
 import socket
 import sys
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 # Ensure root directory is in sys.path
@@ -19,7 +20,6 @@ if str(ROOT_DIR) not in sys.path:
 
 load_dotenv(ROOT_DIR / ".env")
 
-from api.main import app
 
 
 def _is_port_available(host: str, port: int) -> bool:

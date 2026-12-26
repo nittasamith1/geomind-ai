@@ -8,22 +8,21 @@ weather/temporal inputs from the user.
 
 import sys
 from pathlib import Path
-from typing import Tuple, List
+from typing import List, Tuple
+
+import joblib
 import numpy as np
 import pandas as pd
-import joblib
-
 from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.logger import logger
 from src.exception import CustomException
 from src.feature_engineering import engineer_features
-
+from src.logger import logger
 
 PREPROCESSOR_PATH = BASE_DIR / "models" / "preprocessor.joblib"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
@@ -118,7 +117,7 @@ def prepare_datasets() -> Tuple[
         return X_train, y_train, X_val, y_val, X_test, y_test, feature_names
 
     except Exception as e:
-        raise CustomException(e, sys)
+        raise CustomException(e, sys) from e
 
 
 if __name__ == "__main__":

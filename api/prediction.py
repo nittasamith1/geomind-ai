@@ -7,19 +7,18 @@ No current traffic_volume is required at inference time.
 
 import sys
 from pathlib import Path
-from typing import Dict, Any, List
-import numpy as np
-import pandas as pd
+from typing import Any, Dict, List
+
 import joblib
+import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.logger import logger
-from src.feature_engineering import engineer_features
 from src.data_preprocessing import PREPROCESSOR_PATH, get_feature_columns
-
+from src.feature_engineering import engineer_features
+from src.logger import logger
 
 MODELS_DIR = BASE_DIR / "models" / "ml"
 MODEL_PATHS: Dict[str, Path] = {

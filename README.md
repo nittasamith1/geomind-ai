@@ -13,7 +13,7 @@
 [![Cloud Run](https://img.shields.io/badge/Cloud%20Run-Serverless-4285F4?style=flat-square&logo=googlecloud&logoColor=white)](https://cloud.google.com/run)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
-> **GeoMind AI** is an enterprise-grade urban traffic intelligence platform combining **Classical Machine Learning ($R^2 = 0.9570$)**, **Large Language Models (Google Gemini)**, **Explainable AI (SHAP TreeExplainer)**, and **Agentic Workflow Orchestration (LangGraph)**.
+> **GeoMind AI** is a production-engineered urban traffic intelligence platform combining **Classical Machine Learning ($R^2 = 0.9570$)**, **Large Language Models (Google Gemini)**, **Explainable AI (SHAP TreeExplainer)**, and **Agentic Workflow Orchestration (LangGraph)**.
 >
 > It predicts interstate traffic volume strictly from meteorological and temporal signals (requiring **zero prior sensor traffic volume**), explains predictions via mathematically grounded game-theoretic attributions, simulates counterfactual weather scenarios, and provides interactive natural-language decision support.
 >
@@ -24,6 +24,34 @@
 > *(Note: Backend runs on Render Free Tier and may take ~20–40s to wake up on the first request after idle sleep.)*
 
 ![GeoMind AI Results & Evaluation Overview](docs/images/results_dashboard_card.png)
+
+---
+
+## 📋 Table of Contents
+
+- [Problem Statement & Why It Matters](#-problem-statement--why-this-project-matters)
+- [The Five Core AI & ML Capabilities](#-the-five-core-ai--ml-capabilities)
+- [End-to-End System Architecture](#%EF%B8%8F-end-to-end-system-architecture)
+- [Model Leaderboard & Evaluation Benchmarks](#-model-leaderboard--mathematical-formulation)
+- [Database & Telemetry Design](#%EF%B8%8F-database--telemetry-design)
+- [Security Architecture](#-security-architecture)
+- [REST API Reference](#-rest-api-reference)
+- [Quick Start Guide](#-quick-start-guide)
+- [Testing & Verification](#-comprehensive-testing-suite)
+- [Docker, Render & Cloud Run Deployment](#-docker-render--cloud-run-deployment)
+- [Repository Directory Structure](#-repository-directory-structure)
+- [Known Limitations & Future Improvements](#-known-limitations--future-improvements)
+- [Technical Documentation Index](#-technical-documentation-index)
+
+---
+
+## 🎯 Problem Statement & Why This Project Matters
+
+Conventional traffic forecasting research models often rely on lag variables (`traffic_volume(t-1)`), making them unusable for days-ahead planning or in intersections without live loop detectors. In addition, opaque tree ensembles leave traffic operators without clear causal explanations when congestion spikes occur.
+
+**GeoMind AI solves both problems** by:
+1. Forecasting highway throughput (`vehicles/hour`) purely from weather forecasts and cyclical calendar features (**zero traffic-volume leakage**).
+2. Decomposing every forecast into additive Shapley attributions (`SHAP TreeExplainer`) and orchestrating natural-language analysis via `LangGraph` + Google Gemini strictly grounded in deterministic tool outputs.
 
 ---
 
@@ -52,7 +80,7 @@ flowchart TD
 
     subgraph API_GW["FastAPI Gateway (Render Docker / Cloud Run)"]
         Main["FastAPI Router & SlowAPI Limiter (api/main.py)"]
-        AIRoutes["AI Router (api/ai_routes.py)"]
+        AIRoutes["AI Router (api/routes/ai_routes.py)"]
         MLRoutes["ML & Cloud Routes (/predict, /compare, /analytics, /health)"]
     end
 
@@ -212,6 +240,21 @@ $$\text{Base Value } (\approx 3,265.0\text{ veh/hr}) + \sum_{i=1}^{53} \phi_i = 
 ### Module 5: Automated Executive Traffic Intelligence Reports
 - **Corridor Analytics:** Aggregates real-time Firestore inference telemetry.
 - **Strategic Transit Directives:** Generates peak rush-hour windows, high-risk meteorological friction periods, and tactical lane-management directives for urban transit departments.
+
+---
+
+## 🗄️ Database & Telemetry Design
+
+GeoMind AI pairs **Google Cloud Firestore** (`predictions` collection) and **Firebase Cloud Storage** with a thread-safe, lock-protected local telemetry mirror (`data/telemetry_predictions.json`, bounded to the latest 500 records via atomic temp-file replacement) for seamless offline/CI parity. Full schema and ER diagrams live in [docs/database-design.md](docs/database-design.md).
+
+---
+
+## 🔒 Security Architecture
+
+- **HTTP Hardening & CORS:** Explicit origin allowlist (`CORS_ORIGINS`), `SecurityHeadersMiddleware` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`), and matching Firebase Hosting security headers.
+- **Rate Limiting & Endpoint Guards:** `slowapi` per-IP limits on ML, AI, and storage endpoints, plus constant-time `X-API-Key` enforcement on mutating `/storage/*` routes when `ADMIN_API_KEY` is configured.
+- **Path Traversal & XSS Prevention:** `validate_safe_subpath()` enforces root containment on artifact downloads, centralized `escapeHtml()` sanitizes dynamic UI rendering across modular `frontend/js/` modules, and `storage.rules` restricts writes to authenticated Firebase users (`request.auth != null`).
+- **Sanitized Error Envelopes:** Global FastAPI exception handlers suppress stack traces and internal exceptions in HTTP responses (`status: "error"`). See [docs/security.md](docs/security.md).
 
 ---
 
@@ -489,68 +532,106 @@ Key accomplishments and technologies demonstrated in GeoMind AI:
 
 ## 📁 Repository Directory Structure
 
-```
+```text
 GeoMind/
-├── .github/workflows/ci.yml    # GitHub Actions CI pipeline
-├── ai/                         # Generative AI, LangGraph, SHAP & Simulator Package
-│   ├── assistant.py            # TrafficAssistant entrypoint
-│   ├── intent.py               # Intent classifier & parameter extractor
-│   ├── llm.py                  # GeminiChatModel with fallback & offline resilience
-│   ├── prompts.py              # Grounding system prompt & LangChain templates
-│   ├── reporter.py             # Executive AI telemetry reporting engine
-│   ├── shap_explainer.py       # SHAP TreeExplainer & feature grouping
-│   ├── simulator.py            # Counterfactual What-If scenario simulator
-│   ├── tools.py                # Deterministic ML, SHAP & Firestore analytics tools
-│   └── workflow.py             # LangGraph StateGraph compilation, nodes & routing
-├── api/                        # FastAPI Application & Cloud Endpoints
-│   ├── ai_routes.py            # /ai/* routes (chat, explain, scenario, report, status)
-│   ├── firestore_client.py     # Cloud Firestore async telemetry logger & Firebase init
-│   ├── main.py                 # Application root, CORS & health observability
-│   ├── prediction.py           # Model loading & inference pipeline
-│   ├── schemas.py              # Pydantic contracts & schemas
-│   └── storage_client.py       # Cloud Storage sync & telemetry exporter
-├── data/                       # Dataset & local telemetry mirror
-├── docs/                       # Architectural diagrams & technical documentation
-│   ├── 01_problem.md           # Problem formulation & mathematical objectives
-│   ├── 02_dataset.md           # Dataset provenance & schema profiling
-│   ├── 03_eda.md               # Exploratory data analysis & empirical patterns
-│   ├── 04_feature_engineering.md # Contextual & meteorological feature rationale
-│   ├── 05_baseline_experiments.md# Statistical baselines benchmark
-│   ├── 06_ml_experiments.md    # Classical ML leaderboard & trade-off analysis
-│   ├── 07_ai_architecture.md   # LangGraph, Gemini, SHAP & What-If simulator architecture
-│   └── FIREBASE_DEPLOYMENT.md  # Step-by-step Firebase + Cloud Run deployment guide
-├── frontend/                   # Modern Glassmorphic Dashboard (Firebase Hosting)
-│   └── index.html              # Multi-tab UI (Forecast, AI Chat, What-If, SHAP, Reports)
-├── models/                     # Serialized Model Artifacts & Preprocessor
-├── notebooks/                  # Exploratory & training Jupyter notebooks
-├── src/                        # Classical ML training & feature engineering pipeline
-├── tests/                      # Automated Verification, Eval & Load Suites
-│   ├── benchmark_ai_eval.py    # 30-prompt LangGraph & grounding evaluation
-│   ├── benchmark_api_load.py   # 100-concurrent-request async load & p95/p99 benchmark
-│   ├── test_ai_assistant.py    # Assistant & LangChain invoke tests
-│   ├── test_ai_tools.py        # ML function calling & parameter parser tests
-│   ├── test_features.py        # Feature engineering tests
-│   ├── test_full_system.py     # 13/13 Full System & AI integration test
-│   ├── test_prediction.py      # FastAPI route & health observability tests
-│   ├── test_preprocessing.py   # Transformer pipeline tests
-│   ├── test_scenario_and_reports.py # What-If & Executive reports tests
-│   ├── test_shap.py            # SHAP additivity & attribution tests
-│   └── test_workflow.py        # LangGraph StateGraph workflow tests
-├── .gitattributes              # Linguist language normalization for Python
-├── Dockerfile                  # Container definition (Render / Cloud Run)
-├── firebase.json               # Firebase Hosting & Storage rules config
-├── main.py                     # Local entrypoint with automatic port fallback
-├── render.yaml                 # Render Blueprint for free-tier Docker deployment
-├── requirements.txt            # Production dependencies
-├── requirements-dev.txt        # Development & benchmark dependencies
-├── run_pipeline.py             # End-to-end ML training pipeline runner
-└── README.md                   # Comprehensive technical documentation
+├── .github/workflows/ci.yml        # GitHub Actions CI: Ruff lint + Pytest + AI eval
+├── ai/                             # Generative AI, LangGraph, SHAP & Simulator Package
+│   ├── assistant.py                # TrafficAssistant service entrypoint
+│   ├── intent.py                   # Intent classifier & temporal/weather parser
+│   ├── llm.py                      # GeminiChatModel with fallback & offline mode
+│   ├── prompts.py                  # Grounding system prompt & LangChain templates
+│   ├── reporter.py                 # Executive AI telemetry reporting engine
+│   ├── shap_explainer.py           # SHAP TreeExplainer & semantic feature grouping
+│   ├── simulator.py                # Counterfactual What-If scenario simulator
+│   ├── tools.py                    # Deterministic ML, SHAP & Firestore tools
+│   └── workflow.py                 # LangGraph StateGraph nodes & routing
+├── api/                            # Modular FastAPI Backend
+│   ├── core/
+│   │   ├── config.py               # Centralized environment Settings
+│   │   ├── exceptions.py           # Global sanitized ErrorResponse handlers
+│   │   ├── security.py             # Security headers, Limiter, X-API-Key, path guards
+│   │   └── telemetry.py            # Thread-safe session metrics & RSS memory
+│   ├── routes/
+│   │   ├── ai_routes.py            # /ai/* routes (chat, explain, scenario, report, status)
+│   │   ├── ml_routes.py            # /predict, /predict/compare
+│   │   ├── monitoring_routes.py    # /health, /metrics, /models, /analytics
+│   │   └── storage_routes.py       # /firebase/status, /storage/*
+│   ├── firestore_client.py         # Cloud Firestore & atomic JSON telemetry mirror
+│   ├── main.py                     # FastAPI app factory, CORS & static asset mounts
+│   ├── prediction.py               # Preprocessor/model loading & inference engine
+│   ├── schemas.py                  # Canonical Pydantic v2 request/response contracts
+│   └── storage_client.py           # Firebase Storage sync, CSV export & safe downloads
+├── data/                           # Dataset & bounded local telemetry cache
+├── docs/                           # Engineering & ML Documentation Suite
+│   ├── architecture.md             # System layering, concurrency & request sequence diagram
+│   ├── api-documentation.md        # REST endpoint contracts, rate limits & errors
+│   ├── database-design.md          # Firestore schema, mirror atomicity & storage hierarchy
+│   ├── security.md                 # Security controls, XSS, traversal & storage rules
+│   ├── deployment.md               # Render, Docker Compose, Cloud Run & Firebase guides
+│   ├── testing.md                  # Test suite coverage & benchmark commands
+│   ├── development-guide.md        # Local setup, retraining & frontend module workflow
+│   ├── FIREBASE_DEPLOYMENT.md      # Firebase setup reference
+│   └── 01..07_*.md                 # Problem, dataset, EDA, features & ML/AI experiments
+├── frontend/                       # Modular Static SPA (Firebase Hosting)
+│   ├── css/styles.css              # Design tokens, glassmorphic styles & responsive layout
+│   ├── js/                         # Modular ES modules (api, markdown, predict, shap, etc.)
+│   └── index.html                  # Semantic multi-tab shell (zero inline handlers)
+├── models/                         # Serialized Model Artifacts & Preprocessor
+├── notebooks/                      # Exploratory & training Jupyter notebooks
+├── src/                            # Classical ML ingestion, feature & training pipeline
+├── tests/                          # Automated Unit, Security, Integration & Load Suites
+├── .editorconfig                   # Cross-editor formatting defaults
+├── .env.example                    # Environment variable template (no secrets)
+├── .gitattributes                  # Linguist language normalization for Python
+├── CONTRIBUTING.md                 # Contribution & code quality guidelines
+├── docker-compose.yml              # Containerized local stack with healthcheck
+├── Dockerfile                      # Production container definition
+├── firebase.json                   # Firebase Hosting & security headers config
+├── LICENSE                         # MIT License
+├── main.py                         # Local launcher with automatic port fallback
+├── pyproject.toml                  # Ruff, Pytest & MyPy configuration
+├── render.yaml                     # Render Blueprint for free-tier Docker deployment
+├── requirements.txt                # Production dependencies
+├── requirements-dev.txt            # Development, lint & test dependencies
+├── run_pipeline.py                 # End-to-end ML training pipeline runner
+├── storage.rules                   # Least-privilege Firebase Storage security rules
+└── README.md                       # Project overview & quick start guide
 ```
+
+---
+
+## ⚠️ Known Limitations & Future Improvements
+
+### Known Limitations
+- **Single-Corridor Generalization:** Models are trained on UCI Metro Interstate I-94 westbound telemetry; transferring to other cities requires retraining (`run_pipeline.py`) on local sensor corridors.
+- **Public Demo Storage Actions:** When `ADMIN_API_KEY` is unset, mutating `/storage/*` routes stay accessible under `slowapi` rate limits so recruiters can test live UI features; set `ADMIN_API_KEY` in production for strict key-based authorization.
+- **Free-Tier Cold Start:** Render's free container sleeps after inactivity (~20–40s wake-up on the first request).
+
+### Future Improvements
+- Multi-corridor spatial graph support across multiple highway sensors.
+- Streaming SSE token responses in `/ai/chat` for sub-second first-token feedback.
+- Automated model drift detection on Firestore telemetry distributions.
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please review [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.
 
 ---
 
 ## 📚 Technical Documentation Index
 
+### Software Architecture & Operations
+- [System Architecture & Concurrency](docs/architecture.md)
+- [API Contracts & Rate Limits](docs/api-documentation.md)
+- [Database & Cloud Storage Design](docs/database-design.md)
+- [Security Architecture & Controls](docs/security.md)
+- [Testing & Benchmarks Guide](docs/testing.md)
+- [Deployment Guide (Render / Cloud Run / Firebase)](docs/deployment.md)
+- [Developer Guide](docs/development-guide.md)
+
+### ML & Experimentation Reports
 - [01 — Problem Formulation](docs/01_problem.md)
 - [02 — Dataset & Schema](docs/02_dataset.md)
 - [03 — Exploratory Data Analysis](docs/03_eda.md)
@@ -558,7 +639,7 @@ GeoMind/
 - [05 — Baseline Experiments](docs/05_baseline_experiments.md)
 - [06 — Classical ML Leaderboard](docs/06_ml_experiments.md)
 - [07 — AI Architecture (LangGraph, Gemini, SHAP & Simulator)](docs/07_ai_architecture.md)
-- [Firebase & Cloud Run Deployment Guide](docs/FIREBASE_DEPLOYMENT.md)
+- [Firebase & Cloud Run Deployment Reference](docs/FIREBASE_DEPLOYMENT.md)
 
 ---
 

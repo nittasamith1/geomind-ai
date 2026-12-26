@@ -8,17 +8,17 @@ automatic model fallback and deterministic offline resilience.
 import asyncio
 import os
 from pathlib import Path
-from typing import List, Optional, Any, Dict
-from dotenv import load_dotenv
+from typing import Any, Dict, List, Optional
 
+from dotenv import load_dotenv
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import (
+    AIMessage,
     BaseMessage,
     HumanMessage,
-    AIMessage,
     SystemMessage,
 )
-from langchain_core.outputs import ChatResult, ChatGeneration
+from langchain_core.outputs import ChatGeneration, ChatResult
 
 from src.logger import logger
 

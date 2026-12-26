@@ -10,23 +10,21 @@ Hyperparameters are tuned for the Metro Interstate dataset (~48k rows).
 import sys
 import time
 from pathlib import Path
-import numpy as np
-import pandas as pd
-import joblib
 
+import joblib
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
-from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from xgboost import XGBRegressor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.logger import logger
-from src.exception import CustomException
 from src.data_preprocessing import prepare_datasets
 from src.evaluate import compute_metrics
-
+from src.exception import CustomException
+from src.logger import logger
 
 MODELS_DIR = BASE_DIR / "models" / "ml"
 
@@ -130,7 +128,7 @@ def train_models():
         return leaderboard
 
     except Exception as e:
-        raise CustomException(e, sys)
+        raise CustomException(e, sys) from e
 
 
 if __name__ == "__main__":

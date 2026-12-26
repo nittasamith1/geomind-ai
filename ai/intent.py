@@ -7,7 +7,7 @@ parameters for deterministic ML tool calling.
 
 import re
 from datetime import datetime, timedelta
-from typing import Dict, Any, Tuple
+from typing import Any, Dict, Tuple
 
 
 class TrafficIntent:

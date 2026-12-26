@@ -1,15 +1,15 @@
 import sys
 from pathlib import Path
-import pandas as pd
+
 import numpy as np
+import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.logger import logger
 from src.exception import CustomException
-
+from src.logger import logger
 
 RAW_DATA_PATH = BASE_DIR / "data" / "raw" / "Metro_Interstate_Traffic_Volume.csv"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
@@ -91,13 +91,13 @@ def run_data_ingestion():
         val.to_csv(VAL_PATH, index=False)
         test.to_csv(TEST_PATH, index=False)
 
-        print(f"Data ingestion complete.")
+        print("Data ingestion complete.")
         print(f"  Train: {len(train)} rows -> {TRAIN_PATH}")
         print(f"  Val:   {len(val)} rows   -> {VAL_PATH}")
         print(f"  Test:  {len(test)} rows  -> {TEST_PATH}")
         return TRAIN_PATH, VAL_PATH, TEST_PATH
     except Exception as e:
-        raise CustomException(e, sys)
+        raise CustomException(e, sys) from e
 
 
 if __name__ == "__main__":

@@ -11,8 +11,10 @@ venv/
 env/
 ENV/
 
-# Testing
+# Testing & Linting
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
 htmlcov/
 tests/
@@ -39,13 +41,16 @@ logs/
 .git/
 .gitignore
 
-# Firebase / deployment meta
+# Firebase / deployment meta & caches
 .firebaserc
+.firebase/
 firebase.json
 
-# Development / raw data
+# Development / raw data & telemetry cache
 data/raw/
 data/processed/
+data/firebase_storage/
+data/telemetry_predictions.json
 
 # Docs
 docs/

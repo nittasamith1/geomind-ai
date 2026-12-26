@@ -3,11 +3,11 @@ GeoMind AI — Executive Traffic Intelligence Reporting Engine.
 """
 
 from datetime import datetime, timezone
-from typing import Dict, Any
+from typing import Any, Dict
 
-from ai.tools import execute_traffic_analytics
 from ai.llm import synthesize_with_gemini
 from ai.prompts import SYSTEM_PROMPT
+from ai.tools import execute_traffic_analytics
 
 
 def generate_ai_traffic_report(limit: int = 200) -> Dict[str, Any]:

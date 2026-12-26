@@ -2,15 +2,15 @@
 GeoMind AI — Prompt Engineering & Templates for Urban Traffic Intelligence.
 """
 
-from typing import List, Dict, Optional
+from typing import Dict, List, Optional
+
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.prompts import (
     ChatPromptTemplate,
-    SystemMessagePromptTemplate,
     HumanMessagePromptTemplate,
     MessagesPlaceholder,
+    SystemMessagePromptTemplate,
 )
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, BaseMessage
-
 
 SYSTEM_PROMPT = """You are GeoMind AI, a helpful and clear urban traffic forecasting assistant.
 

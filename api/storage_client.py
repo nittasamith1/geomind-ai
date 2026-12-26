@@ -8,51 +8,52 @@ Manages cloud storage operations for GeoMind:
 - Dual-engine architecture: Live Google Cloud Firebase Storage with transparent, resilient local cloud emulation mirror when offline or unconfigured.
 """
 
-import os
-import io
 import csv
+import io
 import json
+import os
 import shutil
+import threading
 import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Dict, Any, Optional, Tuple
-from dotenv import load_dotenv
+from typing import Any, Dict, List, Optional, Tuple
 
-from src.logger import logger
+from api.core.config import BASE_DIR, get_settings
+from api.core.security import validate_safe_subpath
 from api.firestore_client import init_firebase_app
+from src.logger import logger
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
-
-_bucket_name = (
-    os.getenv("FIREBASE_STORAGE_BUCKET")
-    or os.getenv("GCP_STORAGE_BUCKET")
-    or "geomind---ai.firebasestorage.app"
-)
-_gcp_project = os.getenv("GCP_PROJECT_ID") or os.getenv("FIREBASE_PROJECT_ID") or "geomind---ai"
+_settings = get_settings()
+_bucket_name = _settings.firebase_storage_bucket
+_gcp_project = _settings.gcp_project_id
 
 MIRROR_ROOT = BASE_DIR / "data" / "firebase_storage" / _bucket_name
 MANIFEST_FILE = MIRROR_ROOT / "_manifest.json"
+_manifest_lock = threading.Lock()
 
 _storage_bucket = None
 _storage_mode = None  # "cloud" or "mirror"
 
 
 def _read_manifest() -> Dict[str, Any]:
-    if MANIFEST_FILE.exists():
-        try:
-            with open(MANIFEST_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
+    with _manifest_lock:
+        if MANIFEST_FILE.exists():
+            try:
+                with open(MANIFEST_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
     return {}
 
 
 def _write_manifest(manifest: Dict[str, Any]) -> None:
     MIRROR_ROOT.mkdir(parents=True, exist_ok=True)
-    with open(MANIFEST_FILE, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
+    tmp_manifest = MANIFEST_FILE.with_suffix(".tmp")
+    with _manifest_lock:
+        with open(tmp_manifest, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+        os.replace(tmp_manifest, MANIFEST_FILE)
 
 
 def get_storage_bucket() -> Tuple[Optional[Any], str]:
@@ -106,7 +107,8 @@ def upload_file_to_storage(local_path: Path, storage_path: str, content_type: Op
     if not local_path.exists():
         raise FileNotFoundError(f"Local file not found: {local_path}")
 
-    storage_path = storage_path.lstrip("/").replace("\\", "/")
+    dest = validate_safe_subpath(MIRROR_ROOT, storage_path)
+    storage_path = dest.relative_to(MIRROR_ROOT.resolve()).as_posix()
     bucket, mode = get_storage_bucket()
     file_size = local_path.stat().st_size
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -120,7 +122,6 @@ def upload_file_to_storage(local_path: Path, storage_path: str, content_type: Op
         logger.info(f"Uploaded {local_path} to gs://{bucket.name}/{storage_path}")
     else:
         # Mirror mode: copy into data/firebase_storage/{bucket}/{storage_path}
-        dest = MIRROR_ROOT / storage_path
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(local_path, dest)
         manifest = _read_manifest()
@@ -149,7 +150,8 @@ def upload_bytes_to_storage(data: bytes, storage_path: str, content_type: str = 
     """
     Upload in-memory bytes to Firebase Storage (or mirror).
     """
-    storage_path = storage_path.lstrip("/").replace("\\", "/")
+    dest = validate_safe_subpath(MIRROR_ROOT, storage_path)
+    storage_path = dest.relative_to(MIRROR_ROOT.resolve()).as_posix()
     bucket, mode = get_storage_bucket()
     file_size = len(data)
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -160,7 +162,6 @@ def upload_bytes_to_storage(data: bytes, storage_path: str, content_type: str = 
         blob.upload_from_string(data, content_type=content_type)
         logger.info(f"Uploaded {file_size} bytes to gs://{bucket.name}/{storage_path}")
     else:
-        dest = MIRROR_ROOT / storage_path
         dest.parent.mkdir(parents=True, exist_ok=True)
         with open(dest, "wb") as f:
             f.write(data)
@@ -307,23 +308,19 @@ def export_predictions_to_storage(records: List[Dict[str, Any]]) -> Dict[str, An
 
 def get_stored_file_for_download(storage_path: str) -> Optional[Path]:
     """
-    Resolve local path for download endpoint.
-    If in cloud mode and file isn't local, it can download to local cache.
+    Resolve local path safely for the download endpoint, rejecting path traversal attempts.
     """
-    storage_path = storage_path.lstrip("/").replace("\\", "/")
-    mirror_file = MIRROR_ROOT / storage_path
-    if mirror_file.exists():
-        return mirror_file
+    candidate = validate_safe_subpath(MIRROR_ROOT, storage_path)
+    normalized = candidate.relative_to(MIRROR_ROOT.resolve()).as_posix()
+    if candidate.exists() and candidate.is_file():
+        return candidate
 
-    # Check original local project paths
-    if storage_path.startswith("models/"):
-        fname = Path(storage_path).name
-        candidates = [
-            BASE_DIR / "models" / "ml" / fname,
-            BASE_DIR / "models" / fname,
-        ]
-        for c in candidates:
-            if c.exists():
-                return c
+    # Check original local project model directories safely
+    if normalized.startswith("models/"):
+        fname = Path(normalized).name
+        for base_dir in (BASE_DIR / "models" / "ml", BASE_DIR / "models"):
+            safe_model = validate_safe_subpath(base_dir, fname)
+            if safe_model.exists() and safe_model.is_file():
+                return safe_model
 
     return None

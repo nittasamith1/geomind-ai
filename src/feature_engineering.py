@@ -13,6 +13,7 @@ count. The model must predict traffic purely from contextual signals.
 
 import sys
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -20,8 +21,8 @@ project_root = Path(__file__).resolve().parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
-from src.logger import logger
 from src.exception import CustomException
+from src.logger import logger
 
 
 def engineer_features(df: pd.DataFrame, is_training: bool = True) -> pd.DataFrame:
@@ -189,7 +190,7 @@ def engineer_features(df: pd.DataFrame, is_training: bool = True) -> pd.DataFram
         return df
 
     except Exception as e:
-        raise CustomException(e, sys)
+        raise CustomException(e, sys) from e
 
 
 if __name__ == "__main__":

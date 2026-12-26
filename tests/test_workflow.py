@@ -11,14 +11,15 @@ Validates:
 
 import sys
 from pathlib import Path
+
 import pytest
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from ai.workflow import traffic_graph, run_traffic_workflow
 from ai.intent import TrafficIntent
+from ai.workflow import run_traffic_workflow, traffic_graph
 
 
 def test_workflow_compilation_and_nodes():

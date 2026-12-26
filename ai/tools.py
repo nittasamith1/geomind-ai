@@ -11,38 +11,13 @@ Consolidates callable tools for:
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
-from typing import Dict, Any, Optional, List, Literal
-from pydantic import BaseModel, Field
+from typing import Any, Dict, List, Optional
 
-from src.logger import logger
+from ai.shap_explainer import explain_prediction
+from api.firestore_client import fetch_prediction_records
 from api.prediction import predict
 from api.schemas import VALID_WEATHER
-from api.firestore_client import fetch_prediction_records
-from ai.shap_explainer import explain_prediction
-
-
-class PredictTrafficInput(BaseModel):
-    """Schema for forecasting urban highway traffic volume."""
-    date_time: Optional[str] = Field(
-        default=None,
-        description="Target timestamp in ISO 8601 format (e.g., '2026-10-01T08:00:00'). Defaults to tomorrow 08:00 AM.",
-    )
-    temp: Optional[float] = Field(
-        default=288.15,
-        description="Ambient temperature in Kelvin (or Celsius if between -50 and 65). Default 288.15 K (~15°C).",
-    )
-    weather_main: Optional[str] = Field(
-        default="Clear",
-        description=f"Primary meteorological category. Options: {', '.join(sorted(VALID_WEATHER))}",
-    )
-    rain_1h: Optional[float] = Field(default=0.0, description="Rainfall intensity in mm/hour.")
-    snow_1h: Optional[float] = Field(default=0.0, description="Snowfall intensity in mm/hour.")
-    clouds_all: Optional[float] = Field(default=20.0, description="Cloud coverage percentage (0 to 100).")
-    holiday: Optional[str] = Field(default="None", description="US federal holiday name or 'None'.")
-    model_type: Optional[Literal["xgboost", "random_forest", "ridge_regression"]] = Field(
-        default="xgboost",
-        description="Machine learning model to use.",
-    )
+from src.logger import logger
 
 
 def normalize_datetime(dt_str: Optional[str]) -> str:

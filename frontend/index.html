@@ -4,943 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GeoMind AI — Urban Traffic Forecasting</title>
-  <meta name="description" content="Predict highway traffic volume using classical machine learning with meteorological and temporal intelligence." />
+  <meta name="description" content="Predict highway traffic volume using classical machine learning, SHAP explainability, and Gemini AI with meteorological and temporal intelligence." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    :root {
-      --bg-base: #070716;
-      --bg-card: rgba(18, 18, 42, 0.72);
-      --bg-card-hover: rgba(26, 26, 58, 0.85);
-      --bg-input: rgba(12, 12, 32, 0.8);
-      --border: rgba(147, 130, 240, 0.16);
-      --border-focus: #8b5cf6;
-      --accent: #8b5cf6;
-      --accent-glow: rgba(139, 92, 246, 0.35);
-      --cyan: #06b6d4;
-      --cyan-glow: rgba(6, 182, 212, 0.3);
-      --emerald: #10b981;
-      --amber: #f59e0b;
-      --rose: #f43f5e;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --radius: 16px;
-      --radius-sm: 10px;
-    }
-
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(circle at 15% 10%, rgba(139, 92, 246, 0.18) 0%, transparent 45%),
-        radial-gradient(circle at 85% 90%, rgba(6, 182, 212, 0.15) 0%, transparent 50%),
-        radial-gradient(circle at 50% 50%, rgba(15, 15, 35, 0.9) 0%, transparent 100%);
-      min-height: 100vh;
-      color: var(--text);
-      padding: 40px 20px 80px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .app-container {
-      width: 100%;
-      max-width: 860px;
-      margin: 0 auto;
-    }
-
-    /* ── Header ─────────────────────────────────── */
-    .app-header {
-      text-align: center;
-      margin-bottom: 36px;
-    }
-
-    .badge-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(139, 92, 246, 0.12);
-      border: 1px solid rgba(139, 92, 246, 0.3);
-      border-radius: 999px;
-      padding: 6px 16px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #c4b5fd;
-      margin-bottom: 16px;
-      box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
-    }
-    .badge-pill .pulse-dot {
-      width: 8px;
-      height: 8px;
-      background: #10b981;
-      border-radius: 50%;
-      box-shadow: 0 0 8px #10b981;
-    }
-
-    .app-header h1 {
-      font-size: clamp(2.2rem, 5vw, 3.2rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-      background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #93c5fd 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 10px;
-    }
-
-    .app-header p {
-      color: var(--text-muted);
-      font-size: 1.05rem;
-      max-width: 580px;
-      margin: 0 auto;
-      line-height: 1.6;
-    }
-
-    /* ── Card Container ─────────────────────────── */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 32px;
-      backdrop-filter: blur(20px);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
-      margin-bottom: 24px;
-      position: relative;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .card-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: #a78bfa;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .clean-tag {
-      font-size: 0.72rem;
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-weight: 600;
-    }
-
-    /* ── Model Selector Grid ────────────────────── */
-    .model-selector-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-      display: block;
-    }
-
-    .model-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 26px;
-    }
-
-    .model-card-input {
-      display: none;
-    }
-
-    .model-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-      background: var(--bg-input);
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 14px;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-    }
-
-    .model-card:hover {
-      border-color: rgba(139, 92, 246, 0.4);
-      background: rgba(139, 92, 246, 0.06);
-      transform: translateY(-2px);
-    }
-
-    .model-card-input:checked + .model-card {
-      border-color: var(--accent);
-      background: rgba(139, 92, 246, 0.14);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
-
-    .model-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .model-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .best-tag {
-      font-size: 0.65rem;
-      background: rgba(16, 185, 129, 0.2);
-      color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: 4px;
-      padding: 2px 6px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-    }
-
-    .model-desc {
-      font-size: 0.74rem;
-      color: var(--text-dim);
-    }
-
-    .model-metric {
-      font-size: 0.72rem;
-      font-family: 'JetBrains Mono', monospace;
-      color: #c4b5fd;
-      margin-top: 4px;
-    }
-
-    /* ── Quick Scenario Chips ───────────────────── */
-    .scenarios-wrap {
-      margin-bottom: 22px;
-      padding: 14px 16px;
-      background: rgba(139, 92, 246, 0.08);
-      border: 1px dashed rgba(139, 92, 246, 0.3);
-      border-radius: var(--radius-sm);
-    }
-    .scenarios-title {
-      font-size: 0.74rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: #c4b5fd;
-      display: block;
-      margin-bottom: 10px;
-    }
-    .scenario-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .chip {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 999px;
-      padding: 6px 14px;
-      color: #e2e8f0;
-      font-size: 0.78rem;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .chip:hover {
-      background: rgba(139, 92, 246, 0.28);
-      border-color: var(--accent);
-      color: #ffffff;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
-    }
-    .chip:active {
-      transform: translateY(0);
-    }
-
-    /* ── Grid Layout for Inputs ─────────────────── */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 20px;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .form-group.full-width {
-      grid-column: 1 / -1;
-    }
-
-    .field-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .field-label .action-link {
-      font-size: 0.72rem;
-      color: var(--cyan);
-      cursor: pointer;
-      text-transform: none;
-      font-weight: 600;
-      transition: color 0.15s;
-    }
-    .field-label .action-link:hover {
-      color: #67e8f9;
-      text-decoration: underline;
-    }
-
-    /* ── Inputs & Selects ───────────────────────── */
-    input[type="text"],
-    input[type="number"],
-    input[type="datetime-local"],
-    select {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.95rem;
-      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-    }
-
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--border-focus);
-      background: rgba(18, 18, 48, 0.9);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
-
-    /* Custom styled select with chevron */
-    select {
-      cursor: pointer;
-      appearance: none;
-      -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 14px center;
-      background-size: 16px;
-      padding-right: 40px;
-    }
-
-    select option {
-      background-color: #12122b;
-      color: #f1f5f9;
-      padding: 10px;
-    }
-
-    /* Datetime local adjustments */
-    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.8) brightness(1.2);
-      cursor: pointer;
-    }
-
-    .input-hint {
-      font-size: 0.72rem;
-      color: var(--text-dim);
-      line-height: 1.3;
-    }
-
-    /* Temperature dual control */
-    .temp-input-wrap {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .temp-input-wrap input {
-      flex: 1;
-    }
-    .temp-feedback-pill {
-      background: rgba(6, 182, 212, 0.12);
-      border: 1px solid rgba(6, 182, 212, 0.25);
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 0.85rem;
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--cyan);
-      white-space: nowrap;
-      min-width: 95px;
-      text-align: center;
-      font-weight: 600;
-    }
-
-    /* Slider styling */
-    .range-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .range-slider {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.12);
-      border-radius: 999px;
-      outline: none;
-      cursor: pointer;
-      accent-color: var(--accent);
-    }
-    .range-scale {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.7rem;
-      color: var(--text-dim);
-    }
-
-    /* ── Action Button ──────────────────────────── */
-    .btn-submit {
-      width: 100%;
-      margin-top: 24px;
-      padding: 16px;
-      background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%);
-      color: #ffffff;
-      border: none;
-      border-radius: var(--radius-sm);
-      font-family: inherit;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 10px 25px rgba(124, 58, 237, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .btn-submit:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 30px rgba(124, 58, 237, 0.5);
-    }
-
-    .btn-submit:active:not(:disabled) {
-      transform: translateY(0);
-    }
-
-    .btn-submit:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    /* ── Error Box ──────────────────────────────── */
-    .error-card {
-      display: none;
-      background: rgba(244, 63, 94, 0.1);
-      border: 1px solid rgba(244, 63, 94, 0.3);
-      border-radius: var(--radius-sm);
-      padding: 16px 20px;
-      color: #fda4af;
-      margin-bottom: 24px;
-      font-size: 0.9rem;
-      animation: fadeIn 0.3s ease;
-    }
-    .error-card.visible {
-      display: block;
-    }
-
-    /* ── Results Display ────────────────────────── */
-    .result-card {
-      display: none;
-      background: rgba(18, 18, 42, 0.85);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 36px;
-      backdrop-filter: blur(24px);
-      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
-      text-align: center;
-      animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      margin-bottom: 30px;
-    }
-    .result-card.visible {
-      display: block;
-    }
-
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to   { opacity: 1; }
-    }
-
-    .result-header {
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .result-volume-wrap {
-      margin-bottom: 6px;
-    }
-
-    .result-volume {
-      font-size: clamp(3.2rem, 8vw, 4.8rem);
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .result-unit {
-      font-size: 1rem;
-      color: var(--text-muted);
-      margin-bottom: 16px;
-    }
-
-    /* Status Pill */
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 20px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      margin-bottom: 22px;
-    }
-
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    /* Progress bar */
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 24px;
-    }
-
-    .progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    /* Contextual summary quote */
-    .result-summary {
-      background: rgba(255, 255, 255, 0.03);
-      border-left: 3px solid var(--accent);
-      border-radius: 4px;
-      padding: 12px 18px;
-      color: #cbd5e1;
-      font-size: 0.92rem;
-      line-height: 1.5;
-      margin-bottom: 28px;
-      text-align: left;
-    }
-
-    /* Meta stats grid */
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding-top: 20px;
-    }
-
-    .meta-stat {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .meta-stat-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--text-dim);
-    }
-
-    .meta-stat-val {
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #e2e8f0;
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    /* Level theme variations */
-    .theme-verylow {
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-    .theme-low {
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-    .theme-moderate {
-      color: #fbbf24;
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-    }
-    .theme-high {
-      color: #fb923c;
-      background: rgba(249, 115, 22, 0.12);
-      border: 1px solid rgba(249, 115, 22, 0.3);
-    }
-    .theme-veryhigh {
-      color: #f87171;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-    }
-    .theme-severe {
-      color: #ef4444;
-      background: rgba(239, 68, 68, 0.2);
-      border: 1px solid rgba(239, 68, 68, 0.5);
-    }
-
-    /* ── Nav Tabs ────────────────────────────── */
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 28px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 6px;
-    }
-    .nav-tab {
-      flex: 1;
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-    }
-    .nav-tab:hover { background: rgba(255,255,255,0.06); color: var(--text); }
-    .nav-tab.active {
-      background: rgba(139,92,246,0.18);
-      color: #c4b5fd;
-      box-shadow: 0 0 0 1px rgba(139,92,246,0.35);
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    /* ── Analytics Cards ─────────────────────── */
-    .analytics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .stat-tile {
-      background: rgba(12,12,32,0.7);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 20px;
-      text-align: center;
-    }
-    .stat-tile-val {
-      font-size: 2rem;
-      font-weight: 800;
-      font-family: 'JetBrains Mono', monospace;
-      color: #c4b5fd;
-      line-height: 1;
-      margin-bottom: 6px;
-    }
-    .stat-tile-label {
-      font-size: 0.74rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--text-dim);
-    }
-    .chart-wrap {
-      background: rgba(12,12,32,0.6);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    .chart-title {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #a78bfa;
-      margin-bottom: 14px;
-    }
-    .analytics-empty {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--text-dim);
-      font-size: 0.92rem;
-    }
-    .btn-refresh {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(139,92,246,0.12);
-      border: 1px solid rgba(139,92,246,0.3);
-      border-radius: 8px;
-      padding: 9px 18px;
-      color: #c4b5fd;
-      font-family: inherit;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-bottom: 20px;
-    }
-    .btn-refresh:hover { background: rgba(139,92,246,0.22); }
-    .btn-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    /* ── Compare Results ─────────────────────── */
-    .compare-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin-top: 16px;
-    }
-    .compare-card {
-      background: rgba(12,12,32,0.7);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 18px;
-      text-align: center;
-    }
-    .compare-card.best {
-      border-color: rgba(139,92,246,0.5);
-      background: rgba(139,92,246,0.1);
-    }
-    .compare-model-name {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-    .compare-volume {
-      font-size: 1.7rem;
-      font-weight: 800;
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--text);
-      line-height: 1;
-      margin-bottom: 6px;
-    }
-    .compare-level {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    /* ── Firebase Cloud Storage Controls ─────── */
-    .storage-actions {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .btn-storage {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(139, 92, 246, 0.12);
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      border-radius: var(--radius-sm);
-      padding: 10px 18px;
-      color: #e2e8f0;
-      font-family: inherit;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-    }
-    .btn-storage:hover:not(:disabled) {
-      background: rgba(139, 92, 246, 0.28);
-      border-color: #a78bfa;
-      color: #ffffff;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35);
-    }
-    .btn-storage:active:not(:disabled) {
-      transform: translateY(0);
-    }
-    .btn-storage:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-    .storage-console {
-      display: none;
-      background: rgba(10, 10, 26, 0.88);
-      border: 1px solid rgba(139, 92, 246, 0.25);
-      border-radius: 12px;
-      padding: 18px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      line-height: 1.6;
-      max-height: 280px;
-      overflow-y: auto;
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
-    }
-    .storage-download-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(6, 182, 212, 0.15);
-      border: 1px solid rgba(6, 182, 212, 0.4);
-      color: #38bdf8;
-      border-radius: 6px;
-      padding: 4px 12px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-decoration: none;
-      margin-top: 6px;
-      margin-right: 8px;
-      transition: all 0.2s ease;
-    }
-    .storage-download-pill:hover {
-      background: rgba(6, 182, 212, 0.3);
-      color: #ffffff;
-      transform: translateY(-1px);
-    }
-
-    /* ── AI Assistant Chat Styles ───────────── */
-    .ai-chat-box {
-      background: rgba(10, 10, 26, 0.7);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 20px;
-      height: 380px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      scroll-behavior: smooth;
-    }
-    .ai-msg {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      max-width: 85%;
-    }
-    .ai-msg.user {
-      align-self: flex-end;
-      flex-direction: row-reverse;
-    }
-    .ai-msg.assistant {
-      align-self: flex-start;
-    }
-    .ai-msg-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: rgba(139, 92, 246, 0.2);
-      border: 1px solid rgba(139, 92, 246, 0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.95rem;
-      flex-shrink: 0;
-    }
-    .ai-msg.user .ai-msg-avatar {
-      background: rgba(6, 182, 212, 0.2);
-      border-color: rgba(6, 182, 212, 0.4);
-    }
-    .ai-msg-bubble {
-      background: rgba(22, 22, 50, 0.9);
-      border: 1px solid rgba(139, 92, 246, 0.2);
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-size: 0.88rem;
-      line-height: 1.6;
-      color: var(--text);
-      word-break: break-word;
-    }
-    .ai-msg.user .ai-msg-bubble {
-      background: rgba(139, 92, 246, 0.22);
-      border-color: rgba(139, 92, 246, 0.4);
-      color: #f8fafc;
-    }
-    .ai-typing-indicator {
-      display: inline-flex;
-      gap: 4px;
-      padding: 6px 12px;
-    }
-    .ai-typing-dot {
-      width: 6px;
-      height: 6px;
-      background: #c4b5fd;
-      border-radius: 50%;
-      animation: aiPulse 1.4s infinite ease-in-out;
-    }
-    .ai-typing-dot:nth-child(2) { animation-delay: 0.2s; }
-    .ai-typing-dot:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes aiPulse {
-      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-      40% { transform: scale(1.1); opacity: 1; }
-    }
-
-    /* Responsive */
-    @media (max-width: 680px) {
-      .model-grid { grid-template-columns: 1fr; }
-      .form-grid { grid-template-columns: 1fr; }
-      .meta-grid { grid-template-columns: repeat(2, 1fr); }
-      .analytics-grid { grid-template-columns: 1fr; }
-      .compare-grid { grid-template-columns: 1fr; }
-      .card { padding: 24px 18px; }
-      body { padding: 24px 14px 60px; }
-      .nav-tab span:last-child { display: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
 </head>
 <body>
 
@@ -958,19 +28,19 @@
 
     <!-- Tab Navigation -->
     <nav class="nav-tabs" role="tablist">
-      <button class="nav-tab active" id="tab-predict" onclick="switchTab('predict')" role="tab">
+      <button type="button" class="nav-tab active" id="tab-predict" data-tab="predict" role="tab">
         <span>🔮</span><span>Predict</span>
       </button>
-      <button class="nav-tab" id="tab-compare" onclick="switchTab('compare')" role="tab">
+      <button type="button" class="nav-tab" id="tab-compare" data-tab="compare" role="tab">
         <span>⚖️</span><span>Compare Models</span>
       </button>
-      <button class="nav-tab" id="tab-analytics" onclick="switchTab('analytics')" role="tab">
+      <button type="button" class="nav-tab" id="tab-analytics" data-tab="analytics" role="tab">
         <span>📊</span><span>Analytics</span>
       </button>
-      <button class="nav-tab" id="tab-scenarios" onclick="switchTab('scenarios')" role="tab">
+      <button type="button" class="nav-tab" id="tab-scenarios" data-tab="scenarios" role="tab">
         <span>⚡</span><span>What-If Sim</span>
       </button>
-      <button class="nav-tab" id="tab-assistant" onclick="switchTab('assistant')" role="tab">
+      <button type="button" class="nav-tab" id="tab-assistant" data-tab="assistant" role="tab">
         <span>🤖</span><span>AI Assistant</span>
       </button>
     </nav>
@@ -978,295 +48,271 @@
     <!-- ═══ TAB: PREDICT ═══ -->
     <div id="panel-predict" class="tab-panel active">
 
-    <!-- Main Card -->
-    <main class="card">
-      <div class="card-header">
-        <div class="card-title">
-          <span>⚡ Contextual Parameters</span>
+      <main class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>⚡ Contextual Parameters</span>
+          </div>
+          <span class="clean-tag">✓ Zero Traffic Leakage</span>
         </div>
-        <span class="clean-tag">✓ Zero Traffic Leakage</span>
-      </div>
 
-      <!-- ML Model Selector -->
-      <span class="model-selector-label">Select Classical ML Model</span>
-      <div class="model-grid">
-        <label>
-          <input type="radio" name="model_type" value="xgboost" class="model-card-input" checked />
-          <div class="model-card">
-            <div class="model-header">
-              <span class="model-title">⚡ XGBoost</span>
-              <span class="best-tag">R²: 0.957</span>
+        <span class="model-selector-label">Select Classical ML Model</span>
+        <div class="model-grid">
+          <label>
+            <input type="radio" name="model_type" value="xgboost" class="model-card-input" checked />
+            <div class="model-card">
+              <div class="model-header">
+                <span class="model-title">⚡ XGBoost</span>
+                <span class="best-tag">R²: 0.957</span>
+              </div>
+              <span class="model-desc">Gradient Boosted Trees</span>
+              <span class="model-metric">MAE: 243 veh/hr</span>
             </div>
-            <span class="model-desc">Gradient Boosted Trees</span>
-            <span class="model-metric">MAE: 242 veh/hr</span>
-          </div>
-        </label>
+          </label>
 
-        <label>
-          <input type="radio" name="model_type" value="random_forest" class="model-card-input" />
-          <div class="model-card">
-            <div class="model-header">
-              <span class="model-title">🌲 Random Forest</span>
-              <span class="best-tag" style="color:#60a5fa; background:rgba(59,130,246,0.15); border-color:rgba(59,130,246,0.25)">R²: 0.956</span>
+          <label>
+            <input type="radio" name="model_type" value="random_forest" class="model-card-input" />
+            <div class="model-card">
+              <div class="model-header">
+                <span class="model-title">🌲 Random Forest</span>
+                <span class="best-tag" style="color:#60a5fa; background:rgba(59,130,246,0.15); border-color:rgba(59,130,246,0.25)">R²: 0.956</span>
+              </div>
+              <span class="model-desc">Bagged Ensemble Trees</span>
+              <span class="model-metric">MAE: 252 veh/hr</span>
             </div>
-            <span class="model-desc">Bagged Ensemble Trees</span>
-            <span class="model-metric">MAE: 243 veh/hr</span>
-          </div>
-        </label>
+          </label>
 
-        <label>
-          <input type="radio" name="model_type" value="ridge_regression" class="model-card-input" />
-          <div class="model-card">
-            <div class="model-header">
-              <span class="model-title">📈 Ridge</span>
-              <span class="best-tag" style="color:#cbd5e1; background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.2)">R²: 0.833</span>
+          <label>
+            <input type="radio" name="model_type" value="ridge_regression" class="model-card-input" />
+            <div class="model-card">
+              <div class="model-header">
+                <span class="model-title">📈 Ridge</span>
+                <span class="best-tag" style="color:#cbd5e1; background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.2)">R²: 0.745</span>
+              </div>
+              <span class="model-desc">Regularized Linear</span>
+              <span class="model-metric">MAE: 792 veh/hr</span>
             </div>
-            <span class="model-desc">Regularized Linear</span>
-            <span class="model-metric">MAE: 612 veh/hr</span>
+          </label>
+        </div>
+
+        <div class="scenarios-wrap">
+          <span class="scenarios-title">⚡ Quick Traffic Scenarios (Click to test model sensitivity):</span>
+          <div class="scenario-chips">
+            <button type="button" class="chip" data-scenario="rush_morning">🌅 8 AM Morning Rush</button>
+            <button type="button" class="chip" data-scenario="night_empty">🌙 2 AM Late Night</button>
+            <button type="button" class="chip" data-scenario="midday_flow">🚗 12 PM Midday</button>
+            <button type="button" class="chip" data-scenario="rush_evening">🌆 5 PM Evening Rush</button>
+            <button type="button" class="chip" data-scenario="weekend_sun">🏖️ Sunday Afternoon</button>
+            <button type="button" class="chip" data-scenario="snowstorm">❄️ Winter Snowstorm</button>
           </div>
-        </label>
-      </div>
-
-      <!-- Quick Test Scenarios Bar -->
-      <div class="scenarios-wrap">
-        <span class="scenarios-title">⚡ Quick Traffic Scenarios (Click to test model sensitivity):</span>
-        <div class="scenario-chips">
-          <button type="button" class="chip" onclick="applyScenario('rush_morning')">🌅 8 AM Morning Rush</button>
-          <button type="button" class="chip" onclick="applyScenario('night_empty')">🌙 2 AM Late Night</button>
-          <button type="button" class="chip" onclick="applyScenario('midday_flow')">🚗 12 PM Midday</button>
-          <button type="button" class="chip" onclick="applyScenario('rush_evening')">🌆 5 PM Evening Rush</button>
-          <button type="button" class="chip" onclick="applyScenario('weekend_sun')">🏖️ Sunday Afternoon</button>
-          <button type="button" class="chip" onclick="applyScenario('snowstorm')">❄️ Winter Snowstorm</button>
-        </div>
-      </div>
-
-      <!-- Form Inputs Grid -->
-      <div class="form-grid">
-
-        <!-- Date & Time (Auto-fetched, fully editable) -->
-        <div class="form-group">
-          <label class="field-label" for="date_time">
-            <span>🕐 Target Date &amp; Time</span>
-            <span class="action-link" id="btnNow" onclick="setDateTimeToNow()">⚡ Set to Now</span>
-          </label>
-          <input type="datetime-local" id="date_time" step="3600" />
-          <span class="input-hint">Auto-detected from your local device clock.</span>
         </div>
 
-        <!-- Temperature (Dual Celsius / Kelvin) -->
-        <div class="form-group">
-          <label class="field-label" for="temp_celsius">
-            <span>🌡️ Temperature (°C)</span>
-            <span id="tempKelvinLabel" class="action-link" style="cursor:default">293.15 K</span>
-          </label>
-          <div class="temp-input-wrap">
-            <input type="number" id="temp_celsius" value="20" min="-40" max="55" step="0.5" />
-            <div class="temp-feedback-pill" id="tempFeedback">20.0 °C</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label" for="date_time">
+              <span>🕐 Target Date &amp; Time</span>
+              <span class="action-link" id="btnNow">⚡ Set to Now</span>
+            </label>
+            <input type="datetime-local" id="date_time" step="3600" />
+            <span class="input-hint">Auto-detected from your local device clock.</span>
           </div>
-          <span class="input-hint">Enter in Celsius. Model automatically transforms to Kelvin.</span>
-        </div>
 
-        <!-- Weather Condition -->
-        <div class="form-group">
-          <label class="field-label" for="weather_main">
-            <span>🌤️ Weather Category</span>
-          </label>
-          <select id="weather_main" onchange="syncRoadCondition(this.value)">
-            <option value="Clear">☀️ Clear (Sunny / Fair)</option>
-            <option value="Clouds">⛅ Clouds (Overcast / Scattered)</option>
-            <option value="Rain">🌧️ Rain (Light to Moderate)</option>
-            <option value="Snow">❄️ Snow (Winter Conditions)</option>
-            <option value="Mist">🌫️ Mist</option>
-            <option value="Fog">🌁 Dense Fog</option>
-            <option value="Drizzle">🌦️ Drizzle</option>
-            <option value="Thunderstorm">⛈️ Thunderstorm</option>
-            <option value="Haze">🌁 Haze</option>
-          </select>
-          <span class="input-hint">Primary meteorological observation.</span>
-        </div>
-
-        <!-- Road Condition -->
-        <div class="form-group">
-          <label class="field-label" for="road_condition">
-            <span>🛣️ Road Surface Condition</span>
-          </label>
-          <select id="road_condition">
-            <option value="Dry / Normal">🟢 Dry / Normal Surface</option>
-            <option value="Wet / Damp">💧 Wet / Damp Roadway</option>
-            <option value="Snow / Ice Covered">❄️ Snow / Ice Covered Surface</option>
-            <option value="Slippery / Hazardous">⚠️ Slippery / Reduced Grip</option>
-            <option value="Flooded / Waterlogged">🌊 Flooded / Waterlogged Roadway</option>
-          </select>
-          <span class="input-hint">Accounts for highway friction and driver caution.</span>
-        </div>
-
-        <!-- Holiday Selection -->
-        <div class="form-group">
-          <label class="field-label" for="holiday">
-            <span>🎉 Holiday Status</span>
-          </label>
-          <select id="holiday">
-            <option value="None">No Holiday (Regular Day)</option>
-            <option value="Christmas Day">🎄 Christmas Day</option>
-            <option value="New Years Day">🎆 New Year's Day</option>
-            <option value="Thanksgiving Day">🦃 Thanksgiving Day</option>
-            <option value="Labor Day">👷 Labor Day</option>
-            <option value="Independence Day">🇺🇸 Independence Day</option>
-            <option value="Memorial Day">🎖️ Memorial Day</option>
-            <option value="Martin Luther King Jr Day">✊ MLK Jr Day</option>
-            <option value="Columbus Day">⛵ Columbus Day</option>
-            <option value="Washingtons Birthday">🎂 Presidents' Day</option>
-            <option value="Veterans Day">🪖 Veterans Day</option>
-          </select>
-          <span class="input-hint">Suppresses commercial weekday commute spikes.</span>
-        </div>
-
-        <!-- Precipitation (Rainfall & Snowfall in split) -->
-        <div class="form-group">
-          <label class="field-label" for="rain_1h">
-            <span>🌧️ Precipitation (mm / hour)</span>
-          </label>
-          <div style="display:flex; gap:10px;">
-            <input type="number" id="rain_1h" placeholder="Rain (mm)" min="0" max="300" step="0.5" value="0" style="flex:1" title="Rainfall in mm" />
-            <input type="number" id="snow_1h" placeholder="Snow (mm)" min="0" max="100" step="0.5" value="0" style="flex:1" title="Snowfall in mm" />
+          <div class="form-group">
+            <label class="field-label" for="temp_celsius">
+              <span>🌡️ Temperature (°C)</span>
+              <span id="tempKelvinLabel" class="action-link" style="cursor:default">293.15 K</span>
+            </label>
+            <div class="temp-input-wrap">
+              <input type="number" id="temp_celsius" value="20" min="-40" max="55" step="0.5" />
+              <div class="temp-feedback-pill" id="tempFeedback">20.0 °C</div>
+            </div>
+            <span class="input-hint">Enter in Celsius. Model automatically transforms to Kelvin.</span>
           </div>
-          <span class="input-hint">Left: Rainfall (mm) &nbsp;·&nbsp; Right: Snowfall (mm).</span>
-        </div>
 
-        <!-- Cloud Coverage Range Slider -->
-        <div class="form-group full-width">
-          <label class="field-label" for="clouds_all">
-            <span>☁️ Cloud Coverage</span>
-            <span id="cloudPercentageText" style="color:var(--cyan); font-weight:700">20%</span>
-          </label>
-          <div class="range-wrap">
-            <input type="range" class="range-slider" id="clouds_all" min="0" max="100" value="20" step="5" oninput="updateCloudPercentage(this.value)" />
-            <div class="range-scale">
-              <span>0% Clear Sky</span>
-              <span>50% Partly Cloudy</span>
-              <span>100% Fully Overcast</span>
+          <div class="form-group">
+            <label class="field-label" for="weather_main">
+              <span>🌤️ Weather Category</span>
+            </label>
+            <select id="weather_main">
+              <option value="Clear">☀️ Clear (Sunny / Fair)</option>
+              <option value="Clouds">⛅ Clouds (Overcast / Scattered)</option>
+              <option value="Rain">🌧️ Rain (Light to Moderate)</option>
+              <option value="Snow">❄️ Snow (Winter Conditions)</option>
+              <option value="Mist">🌫️ Mist</option>
+              <option value="Fog">🌁 Dense Fog</option>
+              <option value="Drizzle">🌦️ Drizzle</option>
+              <option value="Thunderstorm">⛈️ Thunderstorm</option>
+              <option value="Haze">🌁 Haze</option>
+            </select>
+            <span class="input-hint">Primary meteorological observation.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="road_condition">
+              <span>🛣️ Road Surface Condition</span>
+            </label>
+            <select id="road_condition">
+              <option value="Dry / Normal">🟢 Dry / Normal Surface</option>
+              <option value="Wet / Damp">💧 Wet / Damp Roadway</option>
+              <option value="Snow / Ice Covered">❄️ Snow / Ice Covered Surface</option>
+              <option value="Slippery / Hazardous">⚠️ Slippery / Reduced Grip</option>
+              <option value="Flooded / Waterlogged">🌊 Flooded / Waterlogged Roadway</option>
+            </select>
+            <span class="input-hint">Accounts for highway friction and driver caution.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="holiday">
+              <span>🎉 Holiday Status</span>
+            </label>
+            <select id="holiday">
+              <option value="None">No Holiday (Regular Day)</option>
+              <option value="Christmas Day">🎄 Christmas Day</option>
+              <option value="New Years Day">🎆 New Year's Day</option>
+              <option value="Thanksgiving Day">🦃 Thanksgiving Day</option>
+              <option value="Labor Day">👷 Labor Day</option>
+              <option value="Independence Day">🇺🇸 Independence Day</option>
+              <option value="Memorial Day">🎖️ Memorial Day</option>
+              <option value="Martin Luther King Jr Day">✊ MLK Jr Day</option>
+              <option value="Columbus Day">⛵ Columbus Day</option>
+              <option value="Washingtons Birthday">🎂 Presidents' Day</option>
+              <option value="Veterans Day">🪖 Veterans Day</option>
+            </select>
+            <span class="input-hint">Suppresses commercial weekday commute spikes.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="rain_1h">
+              <span>🌧️ Precipitation (mm / hour)</span>
+            </label>
+            <div style="display:flex; gap:10px;">
+              <input type="number" id="rain_1h" placeholder="Rain (mm)" min="0" max="300" step="0.5" value="0" style="flex:1" title="Rainfall in mm" />
+              <input type="number" id="snow_1h" placeholder="Snow (mm)" min="0" max="100" step="0.5" value="0" style="flex:1" title="Snowfall in mm" />
+            </div>
+            <span class="input-hint">Left: Rainfall (mm) &nbsp;·&nbsp; Right: Snowfall (mm).</span>
+          </div>
+
+          <div class="form-group full-width">
+            <label class="field-label" for="clouds_all">
+              <span>☁️ Cloud Coverage</span>
+              <span id="cloudPercentageText" style="color:var(--cyan); font-weight:700">20%</span>
+            </label>
+            <div class="range-wrap">
+              <input type="range" class="range-slider" id="clouds_all" min="0" max="100" value="20" step="5" />
+              <div class="range-scale">
+                <span>0% Clear Sky</span>
+                <span>50% Partly Cloudy</span>
+                <span>100% Fully Overcast</span>
+              </div>
             </div>
           </div>
         </div>
 
-      </div>
-
-      <!-- Submit Button -->
-      <button type="button" class="btn-submit" id="btnPredict" onclick="executePrediction()">
-        <span>🔮</span>
-        <span id="btnText">Predict Traffic Volume</span>
-      </button>
-
-    </main>
-
-    <!-- Error Message Banner -->
-    <div class="error-card" id="errorCard"></div>
-
-    <!-- Prediction Results Display -->
-    <section class="result-card" id="resultCard">
-      <div class="result-header">Estimated Next-Hour Highway Traffic</div>
-      <div class="result-volume-wrap">
-        <span class="result-volume" id="resVolume">—</span>
-      </div>
-      <div class="result-unit">vehicles / hour</div>
-
-      <div class="status-badge" id="resBadge">
-        <span class="status-dot" id="resDot"></span>
-        <span id="resBadgeText">MODERATE</span>
-      </div>
-
-      <div class="progress-track">
-        <div class="progress-fill" id="resBar" style="width: 0%"></div>
-      </div>
-
-      <div class="result-summary" id="resSummary">
-        Analyzing conditions...
-      </div>
-
-      <div class="meta-grid">
-        <div class="meta-stat">
-          <span class="meta-stat-label">Model Engine</span>
-          <span class="meta-stat-val" id="resModel">—</span>
-        </div>
-        <div class="meta-stat">
-          <span class="meta-stat-label">Target Timestamp</span>
-          <span class="meta-stat-val" id="resTimestamp">—</span>
-        </div>
-        <div class="meta-stat">
-          <span class="meta-stat-label">Capacity Index</span>
-          <span class="meta-stat-val" id="resCongestion">—</span>
-        </div>
-        <div class="meta-stat">
-          <span class="meta-stat-label">Model Latency</span>
-          <span class="meta-stat-val" id="resLatency">—</span>
-        </div>
-      </div>
-
-      <!-- ── SHAP Explainability Action & Container ─── -->
-      <div style="margin-top:20px; border-top:1px solid rgba(255,255,255,0.08); padding-top:16px;">
-        <button
-          type="button"
-          id="btnExplainShap"
-          onclick="toggleShapExplanation()"
-          class="btn-refresh"
-          style="width:100%; justify-content:center; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); color:#38bdf8; font-weight:700; margin-bottom:0;"
-        >
-          <span id="shapBtnIcon">🔍</span> Explain Prediction with SHAP
+        <button type="button" class="btn-submit" id="btnPredict">
+          <span>🔮</span>
+          <span id="btnText">Predict Traffic Volume</span>
         </button>
+      </main>
 
-        <div id="shapExplanationBox" style="display:none; margin-top:16px; background:rgba(10,10,26,0.85); border:1px solid rgba(6,182,212,0.3); border-radius:12px; padding:20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-            <span style="font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#38bdf8;">
-              ⚡ SHAP Feature Attribution Breakdown
-            </span>
-            <span id="shapBaseValPill" style="font-size:0.75rem; color:#94a3b8; font-family:'JetBrains Mono', monospace; background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:6px;">
-              Baseline: 3,265 veh/hr
-            </span>
+      <div class="error-card" id="errorCard"></div>
+
+      <section class="result-card" id="resultCard">
+        <div class="result-header">Estimated Next-Hour Highway Traffic</div>
+        <div class="result-volume-wrap">
+          <span class="result-volume" id="resVolume">—</span>
+        </div>
+        <div class="result-unit">vehicles / hour</div>
+
+        <div class="status-badge" id="resBadge">
+          <span class="status-dot" id="resDot"></span>
+          <span id="resBadgeText">MODERATE</span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="resBar" style="width: 0%"></div>
+        </div>
+
+        <div class="result-summary" id="resSummary">Analyzing conditions...</div>
+
+        <div class="meta-grid">
+          <div class="meta-stat">
+            <span class="meta-stat-label">Model Engine</span>
+            <span class="meta-stat-val" id="resModel">—</span>
           </div>
-
-          <p id="shapSummaryText" style="font-size:0.85rem; color:#cbd5e1; line-height:1.6; margin-bottom:16px;">
-            Loading feature attributions...
-          </p>
-
-          <div id="shapBarsContainer" style="display:flex; flex-direction:column; gap:10px;">
-            <!-- Rendered feature contribution bars -->
+          <div class="meta-stat">
+            <span class="meta-stat-label">Target Timestamp</span>
+            <span class="meta-stat-val" id="resTimestamp">—</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-stat-label">Capacity Index</span>
+            <span class="meta-stat-val" id="resCongestion">—</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-stat-label">Model Latency</span>
+            <span class="meta-stat-val" id="resLatency">—</span>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ── Firebase Cloud Storage & Telemetry Card ─── -->
-    <section class="card" style="margin-top: 24px;">
-      <div class="card-header">
-        <div class="card-title">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-          </svg>
-          Firebase Cloud Storage & Telemetry
+        <div style="margin-top:20px; border-top:1px solid rgba(255,255,255,0.08); padding-top:16px;">
+          <button
+            type="button"
+            id="btnExplainShap"
+            class="btn-refresh"
+            style="width:100%; justify-content:center; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); color:#38bdf8; font-weight:700; margin-bottom:0;"
+          >
+            <span id="shapBtnIcon">🔍</span> Explain Prediction with SHAP
+          </button>
+
+          <div id="shapExplanationBox" style="display:none; margin-top:16px; background:rgba(10,10,26,0.85); border:1px solid rgba(6,182,212,0.3); border-radius:12px; padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+              <span style="font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#38bdf8;">
+                ⚡ SHAP Feature Attribution Breakdown
+              </span>
+              <span id="shapBaseValPill" style="font-size:0.75rem; color:#94a3b8; font-family:'JetBrains Mono', monospace; background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:6px;">
+                Baseline: 3,265 veh/hr
+              </span>
+            </div>
+
+            <div id="shapSummaryText" style="font-size:0.85rem; color:#cbd5e1; line-height:1.6; margin-bottom:16px; text-align:left;">
+              Loading feature attributions...
+            </div>
+
+            <div id="shapBarsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
         </div>
-        <span class="badge" id="storageStatusBadge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;">
-          ● geomind---ai.firebasestorage.app
-        </span>
-      </div>
+      </section>
 
-      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 18px; line-height: 1.55;">
-        Persist trained machine learning artifacts (XGBoost, Random Forest, Ridge, Preprocessor), synchronize cloud models, and export prediction telemetry batches directly to Google Cloud Storage for Firebase.
-      </p>
+      <section class="card" style="margin-top: 24px;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+            </svg>
+            Firebase Cloud Storage &amp; Telemetry
+          </div>
+          <span class="badge" id="storageStatusBadge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;">
+            ● geomind---ai.firebasestorage.app
+          </span>
+        </div>
 
-      <div class="storage-actions">
-        <button type="button" class="btn-storage" onclick="exportToFirebaseStorage()" id="btnExportStorage">
-          <span>📦</span> Export Predictions (CSV)
-        </button>
-        <button type="button" class="btn-storage" onclick="syncModelsToFirebaseStorage()" id="btnSyncStorage">
-          <span>🔄</span> Sync Models to Storage
-        </button>
-        <button type="button" class="btn-storage" onclick="loadStorageModelsList()" id="btnListStorage">
-          <span>📂</span> List Stored Artifacts
-        </button>
-      </div>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 18px; line-height: 1.55;">
+          Persist trained machine learning artifacts (XGBoost, Random Forest, Ridge, Preprocessor), synchronize cloud models, and export prediction telemetry batches directly to Google Cloud Storage for Firebase.
+        </p>
 
-      <div id="storageOutput" class="storage-console"></div>
-    </section>
+        <div class="storage-actions">
+          <button type="button" class="btn-storage" id="btnExportStorage">
+            <span>📦</span> Export Predictions (CSV)
+          </button>
+          <button type="button" class="btn-storage" id="btnSyncStorage">
+            <span>🔄</span> Sync Models to Storage
+          </button>
+          <button type="button" class="btn-storage" id="btnListStorage">
+            <span>📂</span> List Stored Artifacts
+          </button>
+        </div>
+
+        <div id="storageOutput" class="storage-console"></div>
+      </section>
 
     </div><!-- end panel-predict -->
 
@@ -1280,7 +326,7 @@
         <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:18px; line-height:1.55;">
           Uses the current form inputs to run <strong>XGBoost</strong>, <strong>Random Forest</strong>, and <strong>Ridge Regression</strong> simultaneously. See how each model interprets the same conditions.
         </p>
-        <button class="btn-submit" id="btnCompare" onclick="runCompare()" style="margin-top:0;">
+        <button type="button" class="btn-submit" id="btnCompare" style="margin-top:0;">
           <span>⚖️</span><span id="compareText">Compare All 3 Models</span>
         </button>
         <div id="compareResults" style="display:none; margin-top:20px;">
@@ -1302,17 +348,17 @@
           Live statistics aggregated from <strong>Cloud Firestore</strong> prediction logs. Each prediction you make is stored and reflected here.
         </p>
         <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-          <button class="btn-refresh" id="btnRefreshAnalytics" onclick="loadAnalytics()" style="margin-bottom:0;">
+          <button type="button" class="btn-refresh" id="btnRefreshAnalytics" style="margin-bottom:0;">
             <span id="refreshIcon">🔄</span> Refresh Telemetry
           </button>
-          <button class="btn-refresh" id="btnGenerateReport" onclick="generateAiReport()" style="margin-bottom:0; background:rgba(6,182,212,0.12); border-color:rgba(6,182,212,0.3); color:#38bdf8;">
+          <button type="button" class="btn-refresh" id="btnGenerateReport" style="margin-bottom:0; background:rgba(6,182,212,0.12); border-color:rgba(6,182,212,0.3); color:#38bdf8;">
             <span id="reportIcon">📑</span> Generate AI Intelligence Report
           </button>
         </div>
         <div id="aiReportCard" style="display:none; background:rgba(10,10,26,0.85); border:1px solid rgba(6,182,212,0.3); border-radius:12px; padding:20px; margin-bottom:20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <span style="font-weight:700; color:#38bdf8; font-size:0.9rem;">📑 Executive Traffic Intelligence Report</span>
-            <button onclick="document.getElementById('aiReportCard').style.display='none'" style="background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:1.1rem;">✕</button>
+            <button type="button" id="btnCloseReport" style="background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:1.1rem;">✕</button>
           </div>
           <div id="aiReportContent" style="font-size:0.86rem; color:#cbd5e1; line-height:1.6;"></div>
         </div>
@@ -1335,41 +381,38 @@
           Contrast two traffic scenarios side-by-side to simulate how changes in commute hour, weather conditions, or rainfall impact highway volume and congestion levels.
         </p>
 
-        <!-- Pre-set Scenario Chips -->
         <div class="scenarios-wrap" style="margin-bottom:20px;">
           <span class="scenarios-title">💡 Quick Scenario Comparisons (Click to Load):</span>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="chip" onclick="loadSimPreset('rush_vs_storm')">
+            <button type="button" class="chip" data-sim-preset="rush_vs_storm">
               🌧️ Morning Rush: Clear vs Severe Storm
             </button>
-            <button class="chip" onclick="loadSimPreset('peak_vs_night')">
+            <button type="button" class="chip" data-sim-preset="peak_vs_night">
               🌙 Morning Peak (8 AM) vs Late Night (2 AM)
             </button>
-            <button class="chip" onclick="loadSimPreset('temp_drop')">
+            <button type="button" class="chip" data-sim-preset="temp_drop">
               ❄️ Warm Midday (25°C) vs Freezing Snow (-5°C)
             </button>
           </div>
         </div>
 
-        <!-- Side-by-side Scenario Form Grid -->
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:24px;">
-          <!-- Scenario A Box -->
           <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(139,92,246,0.3); border-radius:12px; padding:18px;">
             <h4 style="color:#c4b5fd; margin-bottom:14px; font-size:0.92rem; display:flex; align-items:center; gap:8px;">
               <span>🔵</span> Scenario A (Baseline)
             </h4>
             <div style="display:flex; flex-direction:column; gap:12px;">
               <div>
-                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Date & Time</label>
+                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simA_dt">Date &amp; Time</label>
                 <input type="datetime-local" id="simA_dt" value="2026-10-01T08:00" class="input-field" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;" />
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div>
-                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Temp (°C)</label>
+                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simA_temp">Temp (°C)</label>
                   <input type="number" id="simA_temp" value="20" class="input-field" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;" />
                 </div>
                 <div>
-                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Weather</label>
+                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simA_weather">Weather</label>
                   <select id="simA_weather" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;">
                     <option value="Clear" selected>Clear</option>
                     <option value="Clouds">Clouds</option>
@@ -1380,29 +423,28 @@
                 </div>
               </div>
               <div>
-                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Rain (mm/hr)</label>
+                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simA_rain">Rain (mm/hr)</label>
                 <input type="number" id="simA_rain" value="0" min="0" step="0.5" class="input-field" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;" />
               </div>
             </div>
           </div>
 
-          <!-- Scenario B Box -->
           <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(6,182,212,0.3); border-radius:12px; padding:18px;">
             <h4 style="color:#38bdf8; margin-bottom:14px; font-size:0.92rem; display:flex; align-items:center; gap:8px;">
               <span>🟢</span> Scenario B (Counterfactual)
             </h4>
             <div style="display:flex; flex-direction:column; gap:12px;">
               <div>
-                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Date & Time</label>
+                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simB_dt">Date &amp; Time</label>
                 <input type="datetime-local" id="simB_dt" value="2026-10-01T08:00" class="input-field" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;" />
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div>
-                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Temp (°C)</label>
+                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simB_temp">Temp (°C)</label>
                   <input type="number" id="simB_temp" value="12" class="input-field" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;" />
                 </div>
                 <div>
-                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Weather</label>
+                  <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simB_weather">Weather</label>
                   <select id="simB_weather" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;">
                     <option value="Clear">Clear</option>
                     <option value="Clouds">Clouds</option>
@@ -1413,7 +455,7 @@
                 </div>
               </div>
               <div>
-                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;">Rain (mm/hr)</label>
+                <label style="font-size:0.75rem; color:var(--text-dim); display:block; margin-bottom:4px;" for="simB_rain">Rain (mm/hr)</label>
                 <input type="number" id="simB_rain" value="15" min="0" step="0.5" class="input-field" style="width:100%; padding:8px 12px; background:var(--bg-input); border:1px solid var(--border); color:var(--text); border-radius:8px;" />
               </div>
             </div>
@@ -1422,15 +464,13 @@
 
         <button
           type="button"
-          onclick="runScenarioSimulation()"
           id="btnRunSim"
           class="btn"
           style="width:100%; padding:14px; background:linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%); color:#fff; font-weight:700; border:none; border-radius:10px; cursor:pointer; font-size:1rem;"
         >
-          ⚡ Simulate & Compare Scenarios
+          ⚡ Simulate &amp; Compare Scenarios
         </button>
 
-        <!-- Simulation Results Container -->
         <div id="simResultsCard" style="display:none; margin-top:24px; background:rgba(10,10,26,0.85); border:1px solid rgba(139,92,246,0.3); border-radius:12px; padding:24px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:12px; flex-wrap:wrap; gap:8px;">
             <span style="font-size:0.85rem; font-weight:700; text-transform:uppercase; color:#c4b5fd;">
@@ -1472,26 +512,24 @@
           Ask natural-language questions about traffic patterns, congestion dynamics, model accuracy benchmarks, or weather impacts.
         </p>
 
-        <!-- Suggested Prompt Chips -->
         <div class="scenarios-wrap" style="margin-bottom:18px;">
           <span class="scenarios-title">💡 Suggested Inquiries (Click to Ask):</span>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="chip" onclick="askAiPrompt('Why is traffic volume high during morning rush hours?')">
+            <button type="button" class="chip" data-ai-prompt="Why is traffic volume high during morning rush hours?">
               🌅 Why is morning rush high?
             </button>
-            <button class="chip" onclick="askAiPrompt('Which machine learning model performs best in GeoMind?')">
+            <button type="button" class="chip" data-ai-prompt="Which machine learning model performs best in GeoMind?">
               🏆 Which ML model is best?
             </button>
-            <button class="chip" onclick="askAiPrompt('How does rain and freezing weather impact highway throughput?')">
+            <button type="button" class="chip" data-ai-prompt="How does rain and freezing weather impact highway throughput?">
               🌧️ How does rainfall affect traffic?
             </button>
-            <button class="chip" onclick="askAiPrompt('What is the physical meaning of the 53 engineered features?')">
+            <button type="button" class="chip" data-ai-prompt="What is the physical meaning of the 53 engineered features?">
               📐 Explain feature engineering
             </button>
           </div>
         </div>
 
-        <!-- Chat History Container -->
         <div id="aiChatContainer" class="ai-chat-box">
           <div class="ai-msg assistant">
             <div class="ai-msg-avatar">🤖</div>
@@ -1501,8 +539,7 @@
           </div>
         </div>
 
-        <!-- Chat Input Form -->
-        <form id="aiChatForm" onsubmit="handleAiChatSubmit(event)" style="display:flex; gap:10px; margin-top:16px;">
+        <form id="aiChatForm" style="display:flex; gap:10px; margin-top:16px;">
           <input
             type="text"
             id="aiChatInput"
@@ -1524,1190 +561,5 @@
     </div><!-- end panel-assistant -->
 
   </div>
-
-  <script>
-    /* ── Tab Switching ───────────────────────────── */
-    function switchTab(name) {
-      ['predict','compare','analytics','scenarios','assistant'].forEach(t => {
-        const p = document.getElementById('panel-' + t);
-        const b = document.getElementById('tab-' + t);
-        if (p) p.classList.toggle('active', t === name);
-        if (b) b.classList.toggle('active', t === name);
-      });
-      if (name === 'analytics') loadAnalytics();
-      if (name === 'assistant') checkAiStatus();
-    }
-
-    /* ── Compare Models ──────────────────────────── */
-    async function runCompare() {
-      const btn = document.getElementById('btnCompare');
-      const txt = document.getElementById('compareText');
-      const errEl = document.getElementById('compareError');
-      errEl.classList.remove('visible');
-
-      const dtRaw = document.getElementById('date_time').value;
-      if (!dtRaw) { errEl.innerHTML='⚠️ Switch to the Predict tab and fill in the date/time first.'; errEl.classList.add('visible'); return; }
-      let isoDateTime = dtRaw; if (isoDateTime.length===16) isoDateTime+=':00';
-      const cVal = parseFloat(document.getElementById('temp_celsius').value);
-      if (isNaN(cVal)) { errEl.innerHTML='⚠️ Fill in temperature on the Predict tab first.'; errEl.classList.add('visible'); return; }
-
-      btn.disabled = true; txt.textContent = 'Comparing...';
-
-      const payload = {
-        observation: {
-          date_time: isoDateTime,
-          temp: +(cVal + 273.15).toFixed(2),
-          rain_1h: parseFloat(document.getElementById('rain_1h').value)||0,
-          snow_1h: parseFloat(document.getElementById('snow_1h').value)||0,
-          clouds_all: parseFloat(document.getElementById('clouds_all').value)||0,
-          weather_main: document.getElementById('weather_main').value,
-          road_condition: document.getElementById('road_condition').value,
-          holiday: document.getElementById('holiday').value,
-        },
-        model_type: 'xgboost'
-      };
-
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/predict/compare`, {
-          method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
-        });
-        const data = await resp.json();
-        if (!resp.ok) { errEl.innerHTML='⚠️ '+((data.detail||'Compare failed.')); errEl.classList.add('visible'); return; }
-        renderCompare(data);
-      } catch(e) {
-        errEl.innerHTML='⚠️ Cannot reach backend. Make sure the server is running.';
-        errEl.classList.add('visible');
-      } finally {
-        btn.disabled=false; txt.textContent='Compare All 3 Models';
-      }
-    }
-
-    function renderCompare(data) {
-      const grid = document.getElementById('compareGrid');
-      const sub = document.getElementById('compareSubtitle');
-      sub.textContent = `${data.input_datetime.slice(0,16).replace('T',' ')}  ·  ${data.weather}`;
-      const MODEL_LABELS = {xgboost:'⚡ XGBoost', random_forest:'🌲 Random Forest', ridge_regression:'📈 Ridge'};
-      grid.innerHTML = data.results.map((r,i) => `
-        <div class="compare-card ${i===0?'best':''}">
-          ${i===0 ? '<div style="font-size:0.65rem;color:#34d399;font-weight:700;letter-spacing:0.5px;margin-bottom:6px;">✓ BEST MODEL</div>' : ''}
-          <div class="compare-model-name">${MODEL_LABELS[r.model]||r.model}</div>
-          <div class="compare-volume">${Math.round(r.predicted_traffic_volume).toLocaleString()}</div>
-          <div style="font-size:0.72rem;color:var(--text-dim);margin-bottom:6px;">veh/hr</div>
-          <div class="compare-level">${r.traffic_level}</div>
-          <div style="margin-top:8px;height:4px;background:rgba(255,255,255,0.06);border-radius:999px;overflow:hidden;">
-            <div style="height:100%;width:${r.congestion_pct}%;background:linear-gradient(90deg,#7c3aed,#2563eb);border-radius:999px;"></div>
-          </div>
-          <div style="font-size:0.68rem;color:var(--text-dim);margin-top:4px;">${r.congestion_pct}% capacity</div>
-        </div>`
-      ).join('');
-      document.getElementById('compareResults').style.display='block';
-    }
-
-    /* ── Analytics Dashboard ─────────────────────── */
-    let _chartModel = null, _chartHourly = null, _chartLevel = null;
-
-    async function loadAnalytics() {
-      const btn = document.getElementById('btnRefreshAnalytics');
-      const icon = document.getElementById('refreshIcon');
-      const content = document.getElementById('analyticsContent');
-      btn.disabled = true; icon.textContent = '⏳';
-
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/analytics`);
-        if (!resp.ok) { content.innerHTML='<div class="analytics-empty">Could not load analytics. Backend may not be connected to Firestore.</div>'; return; }
-        const d = await resp.json();
-        renderAnalytics(d);
-      } catch(e) {
-        content.innerHTML='<div class="analytics-empty">Cannot reach backend. Make sure the server is running.</div>';
-      } finally {
-        btn.disabled=false; icon.textContent='🔄';
-      }
-    }
-
-    function renderAnalytics(d) {
-      const content = document.getElementById('analyticsContent');
-
-      if (d.total_predictions === 0) {
-        content.innerHTML=`<div class="analytics-empty">No predictions logged yet. Make some predictions on the <strong>Predict</strong> tab — each one is stored in Cloud Firestore and will appear here!</div>`;
-        return;
-      }
-
-      // Session info row
-      const uptime = d.session?.uptime_seconds||0;
-      const uptimeStr = uptime < 60 ? `${uptime}s` : uptime < 3600 ? `${Math.floor(uptime/60)}m` : `${(uptime/3600).toFixed(1)}h`;
-
-      content.innerHTML = `
-        <div class="analytics-grid">
-          <div class="stat-tile">
-            <div class="stat-tile-val">${d.total_predictions}</div>
-            <div class="stat-tile-label">Total Predictions</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-tile-val">${d.avg_volume_veh_hr?.toLocaleString()}</div>
-            <div class="stat-tile-label">Avg Traffic (veh/hr)</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-tile-val">${d.avg_inference_ms} ms</div>
-            <div class="stat-tile-label">Avg Inference Latency</div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-tile-val">${uptimeStr}</div>
-            <div class="stat-tile-label">API Uptime</div>
-          </div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
-          <div class="chart-wrap">
-            <div class="chart-title">🤖 Model Usage</div>
-            <canvas id="chartModel" height="200"></canvas>
-          </div>
-          <div class="chart-wrap">
-            <div class="chart-title">🚦 Traffic Levels</div>
-            <canvas id="chartLevel" height="200"></canvas>
-          </div>
-        </div>
-
-        <div class="chart-wrap">
-          <div class="chart-title">🕐 Average Traffic Volume by Hour of Day</div>
-          <canvas id="chartHourly" height="120"></canvas>
-        </div>
-      `;
-
-      // Chart defaults
-      Chart.defaults.color = '#94a3b8';
-      Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
-
-      const COLORS = ['#8b5cf6','#06b6d4','#10b981','#f59e0b','#f43f5e','#3b82f6'];
-
-      // Model usage doughnut
-      if (_chartModel) _chartModel.destroy();
-      const modelLabels = Object.keys(d.by_model||{}).map(m => m.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
-      const modelData = Object.values(d.by_model||{});
-      _chartModel = new Chart(document.getElementById('chartModel'), {
-        type: 'doughnut',
-        data: { labels: modelLabels, datasets: [{ data: modelData, backgroundColor: COLORS, borderWidth: 2, borderColor: '#070716' }] },
-        options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } }, cutout: '65%' }
-      });
-
-      // Level breakdown doughnut
-      if (_chartLevel) _chartLevel.destroy();
-      const LEVEL_COLORS = {'Very Low':'#34d399','Low':'#34d399','Moderate':'#fbbf24','High':'#fb923c','Very High':'#f87171','Severe':'#ef4444','Unknown':'#64748b'};
-      const levelKeys = Object.keys(d.by_level||{});
-      _chartLevel = new Chart(document.getElementById('chartLevel'), {
-        type: 'doughnut',
-        data: { labels: levelKeys, datasets: [{ data: Object.values(d.by_level||{}), backgroundColor: levelKeys.map(k=>LEVEL_COLORS[k]||'#8b5cf6'), borderWidth: 2, borderColor: '#070716' }] },
-        options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } }, cutout: '65%' }
-      });
-
-      // Hourly bar chart
-      if (_chartHourly) _chartHourly.destroy();
-      const hours = Array.from({length:24},(_,i)=>i);
-      const hourlyData = hours.map(h => d.hourly_avg_volume?.[h] ?? null);
-      _chartHourly = new Chart(document.getElementById('chartHourly'), {
-        type: 'bar',
-        data: {
-          labels: hours.map(h => `${String(h).padStart(2,'0')}:00`),
-          datasets: [{
-            label: 'Avg veh/hr',
-            data: hourlyData,
-            backgroundColor: hours.map(h => (h>=7&&h<=9)||(h>=16&&h<=18) ? 'rgba(244,63,94,0.7)' : 'rgba(139,92,246,0.5)'),
-            borderRadius: 4, borderSkipped: false,
-          }]
-        },
-        options: {
-          scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { maxRotation: 0, font: { size: 10 } } },
-            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { font: { size: 10 } } }
-          },
-          plugins: { legend: { display: false } }
-        }
-      });
-    }
-  /* ── END NEW CODE ── */
-    /* ── Direct Backend API Resolution (No Manual URL Prompt) ─── */
-    const PROD_RENDER_API = 'https://geomind-ai-rh57.onrender.com';
-    const isHostedProd = ['geomind---ai.web.app', 'geomind---ai.firebaseapp.com'].includes(window.location.hostname);
-    const isLocalFileOrPreview = (window.location.protocol === 'file:' || ['5500', '3000', '5173'].includes(window.location.port));
-    let API_BASE = isHostedProd ? PROD_RENDER_API : (isLocalFileOrPreview ? 'http://127.0.0.1:8000' : '');
-
-    const CANDIDATE_API_BASES = isHostedProd
-      ? [PROD_RENDER_API]
-      : [API_BASE, '', 'http://127.0.0.1:8000', 'http://localhost:8000', 'http://127.0.0.1:8080', 'http://localhost:8080']
-          .filter((v, i, a) => v !== undefined && a.indexOf(v) === i);
-
-    async function resolveActiveApiBase() {
-      if (isHostedProd) {
-        API_BASE = PROD_RENDER_API;
-        return API_BASE;
-      }
-      for (const candidate of CANDIDATE_API_BASES) {
-        try {
-          const resp = await fetch(`${candidate}/health`, { signal: AbortSignal.timeout(1500) });
-          if (resp.ok) {
-            API_BASE = candidate;
-            return candidate;
-          }
-        } catch (_) {}
-      }
-      return API_BASE;
-    }
-
-    // Firebase Storage interactive functions
-    async function updateStorageStatus() {
-      const badge = document.getElementById('storageStatusBadge');
-      if (!badge) return;
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/storage/status`, { signal: AbortSignal.timeout(2000) });
-        if (resp.ok) {
-          const s = await resp.json();
-          if (s.mode === 'cloud') {
-            badge.style.background = 'rgba(16, 185, 129, 0.15)';
-            badge.style.color = '#10b981';
-            badge.style.borderColor = 'rgba(16, 185, 129, 0.4)';
-            badge.innerHTML = `● ${s.bucket_name} <span style="opacity:0.8;font-size:0.68rem;margin-left:4px;">(Cloud Live)</span>`;
-          } else {
-            badge.style.background = 'rgba(6, 182, 212, 0.15)';
-            badge.style.color = '#38bdf8';
-            badge.style.borderColor = 'rgba(6, 182, 212, 0.4)';
-            badge.innerHTML = `● ${s.bucket_name} <span style="opacity:0.8;font-size:0.68rem;margin-left:4px;">(Storage Active)</span>`;
-          }
-        }
-      } catch (_) {}
-    }
-
-    async function exportToFirebaseStorage() {
-      const out = document.getElementById('storageOutput');
-      const btn = document.getElementById('btnExportStorage');
-      out.style.display = 'block';
-      out.innerHTML = '<span style="color:#60a5fa;">⏳ Exporting prediction records to Firebase Storage...</span>';
-      btn.disabled = true;
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/storage/export-predictions`, { method: 'POST' });
-        const res = await resp.json();
-        if (resp.ok) {
-          const dlUrl = res.storage?.download_url ? `${API_BASE}${res.storage.download_url}` : res.storage?.public_url;
-          out.innerHTML = `
-            <div style="color:#10b981; font-weight:700; margin-bottom:8px;">✓ Prediction Telemetry Exported Successfully!</div>
-            <div style="margin-bottom:6px; color:#94a3b8;">
-              • Records Exported: <strong style="color:#f1f5f9;">${res.exported || res.storage?.records_exported || 0}</strong><br>
-              • Target Bucket: <span style="color:#f59e0b;">${res.storage?.bucket}</span><br>
-              • File Path: <span style="color:#a78bfa;">${res.storage?.storage_path}</span><br>
-              • Payload Size: <span style="color:#38bdf8;">${(res.storage?.size_bytes / 1024).toFixed(2)} KB</span><br>
-              • Storage Engine: <span style="color:#34d399;">${res.storage?.mode === 'cloud' ? 'Google Cloud Storage' : 'Firebase Storage Cloud Engine'}</span>
-            </div>
-            <div style="margin-top:10px;">
-              <a href="${dlUrl}" download class="storage-download-pill">⬇️ Download CSV File</a>
-              <a href="${res.storage?.public_url}" target="_blank" class="storage-download-pill" style="border-color:rgba(167,139,250,0.4); color:#c4b5fd;">↗️ View Firebase URL</a>
-            </div>
-          `;
-          updateStorageStatus();
-        } else {
-          out.innerHTML = `<span style="color:#ef4444;">✗ Export failed: ${res.detail || JSON.stringify(res)}</span>`;
-        }
-      } catch (err) {
-        out.innerHTML = `<span style="color:#ef4444;">✗ Network error: ${err.message}. Ensure backend is running.</span>`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function syncModelsToFirebaseStorage() {
-      const out = document.getElementById('storageOutput');
-      const btn = document.getElementById('btnSyncStorage');
-      out.style.display = 'block';
-      out.innerHTML = '<span style="color:#60a5fa;">⏳ Uploading model artifacts (.joblib, preprocessor, metrics) to Firebase Storage...</span>';
-      btn.disabled = true;
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/storage/sync-models`, { method: 'POST' });
-        const res = await resp.json();
-        if (resp.ok) {
-          const files = (res.synced || []).map(s => {
-            const sizeStr = s.size_bytes > 1024*1024 ? `${(s.size_bytes/(1024*1024)).toFixed(2)} MB` : `${(s.size_bytes/1024).toFixed(1)} KB`;
-            const dl = s.download_url ? `${API_BASE}${s.download_url}` : s.public_url;
-            return `
-              <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
-                <span>📁 <strong>${s.storage_path}</strong> <span style="color:var(--text-dim); margin-left:6px;">(${sizeStr})</span></span>
-                <a href="${dl}" download class="storage-download-pill" style="margin:0; padding:2px 8px; font-size:0.72rem;">⬇️ Get</a>
-              </div>
-            `;
-          }).join('');
-
-          out.innerHTML = `
-            <div style="color:#10b981; font-weight:700; margin-bottom:6px;">✓ Model Sync Complete (${res.synced_count} artifacts stored)</div>
-            <div style="color:var(--text-dim); margin-bottom:10px;">Bucket: <span style="color:#f59e0b;">${res.bucket}</span> · Engine: <span style="color:#34d399;">${res.mode === 'cloud' ? 'Google Cloud Live' : 'Firebase Storage'}</span></div>
-            <div style="margin-top:6px;">${files}</div>
-          `;
-          updateStorageStatus();
-        } else {
-          out.innerHTML = `<span style="color:#ef4444;">✗ Sync failed: ${res.detail || JSON.stringify(res)}</span>`;
-        }
-      } catch (err) {
-        out.innerHTML = `<span style="color:#ef4444;">✗ Network error: ${err.message}. Ensure backend is running.</span>`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function loadStorageModelsList() {
-      const out = document.getElementById('storageOutput');
-      const btn = document.getElementById('btnListStorage');
-      out.style.display = 'block';
-      out.innerHTML = '<span style="color:#60a5fa;">⏳ Querying Firebase Storage bucket artifacts...</span>';
-      btn.disabled = true;
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/storage/models`);
-        const res = await resp.json();
-        if (resp.ok) {
-          if (!res.files || res.files.length === 0) {
-            out.innerHTML = `<span style="color:#94a3b8;">No model artifacts currently found in Firebase Storage. Click <strong>Sync Models to Storage</strong> above to upload your trained models.</span>`;
-          } else {
-            const list = res.files.map(f => {
-              const sizeStr = f.size_bytes > 1024*1024 ? `${(f.size_bytes/(1024*1024)).toFixed(2)} MB` : `${(f.size_bytes/1024).toFixed(1)} KB`;
-              const dl = f.download_url ? `${API_BASE}${f.download_url}` : f.public_url;
-              return `
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
-                  <span>🤖 <strong>${f.name}</strong> <span style="color:var(--text-dim); margin-left:6px;">(${sizeStr})</span></span>
-                  <a href="${dl}" download class="storage-download-pill" style="margin:0; padding:2px 8px; font-size:0.72rem;">⬇️ Download</a>
-                </div>
-              `;
-            }).join('');
-
-            out.innerHTML = `
-              <div style="color:#10b981; font-weight:700; margin-bottom:6px;">✓ Found ${res.count} Artifact(s) in Storage:</div>
-              <div style="color:var(--text-dim); margin-bottom:10px;">Bucket: <span style="color:#f59e0b;">${res.bucket}</span></div>
-              <div style="margin-top:6px;">${list}</div>
-            `;
-          }
-          updateStorageStatus();
-        } else {
-          out.innerHTML = `<span style="color:#ef4444;">✗ Query failed: ${res.detail || JSON.stringify(res)}</span>`;
-        }
-      } catch (err) {
-        out.innerHTML = `<span style="color:#ef4444;">✗ Network error: ${err.message}. Ensure backend is running.</span>`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    // Check backend health on load (longer timeout on hosted prod to tolerate Render free-tier cold start)
-    async function checkBackendHealth() {
-      const dot = document.getElementById('backendStatusDot');
-      const text = document.getElementById('backendStatusText');
-      if (isHostedProd && text) {
-        text.textContent = 'Connecting to Cloud AI Backend...';
-      }
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(isHostedProd ? 45000 : 3000) });
-        if (resp.ok) {
-          if (dot) {
-            dot.style.background = '#10b981';
-            dot.style.boxShadow = '0 0 8px #10b981';
-          }
-          text.textContent = isHostedProd ? 'GeoMind Cloud API Connected' : 'GeoMind API Connected';
-          checkAiStatus();
-          updateStorageStatus();
-        } else {
-          throw new Error('Degraded');
-        }
-      } catch (e) {
-        if (dot) {
-          dot.style.background = '#ef4444';
-          dot.style.boxShadow = '0 0 8px #ef4444';
-        }
-        if (text) {
-          text.innerHTML = isHostedProd
-            ? 'Cloud API waking up — <span onclick="checkBackendHealth()" style="color:#60a5fa; text-decoration:underline; cursor:pointer; font-weight:600;">Retry</span>'
-            : 'Backend Offline — Run: python main.py';
-        }
-      }
-    }
-    checkBackendHealth();
-    updateStorageStatus();
-    setInterval(() => {
-      checkBackendHealth();
-      updateStorageStatus();
-    }, 15000);
-
-    /* ── Date & Time Auto-population ──────────────── */
-    function setDateTimeToNow() {
-      const now = new Date();
-      now.setMinutes(0, 0, 0); // align to nearest hour
-      const tzOffset = now.getTimezoneOffset() * 60000;
-      const localISOTime = new Date(now.getTime() - tzOffset).toISOString().slice(0, 16);
-      document.getElementById('date_time').value = localISOTime;
-    }
-
-    // Initialize date_time on page load
-    setDateTimeToNow();
-
-    /* ── Temperature Celsius to Kelvin Feedback ─────── */
-    const tempInput = document.getElementById('temp_celsius');
-    const tempFeedback = document.getElementById('tempFeedback');
-    const tempKelvinLabel = document.getElementById('tempKelvinLabel');
-
-    function updateTemperature() {
-      const c = parseFloat(tempInput.value);
-      if (isNaN(c)) {
-        tempFeedback.textContent = '— °C';
-        tempKelvinLabel.textContent = '— K';
-        return;
-      }
-      tempFeedback.textContent = c.toFixed(1) + ' °C';
-      const k = c + 273.15;
-      tempKelvinLabel.textContent = k.toFixed(2) + ' K';
-
-      if (c <= 0) {
-        tempFeedback.style.color = '#60a5fa';
-      } else if (c >= 32) {
-        tempFeedback.style.color = '#f87171';
-      } else {
-        tempFeedback.style.color = 'var(--cyan)';
-      }
-    }
-    tempInput.addEventListener('input', updateTemperature);
-    updateTemperature();
-
-    /* ── Cloud Slider Feedback ──────────────────────── */
-    function updateCloudPercentage(val) {
-      document.getElementById('cloudPercentageText').textContent = val + '%';
-    }
-
-    /* ── Automatic Weather to Road Condition Sync ───── */
-    function syncRoadCondition(weather) {
-      const roadSelect = document.getElementById('road_condition');
-      const rainInput = document.getElementById('rain_1h');
-      const snowInput = document.getElementById('snow_1h');
-
-      if (weather === 'Snow') {
-        roadSelect.value = 'Snow / Ice Covered';
-        if (parseFloat(snowInput.value) === 0) snowInput.value = '1.0';
-      } else if (weather === 'Rain' || weather === 'Drizzle' || weather === 'Thunderstorm') {
-        roadSelect.value = 'Wet / Damp';
-        if (parseFloat(rainInput.value) === 0) rainInput.value = '2.0';
-      } else if (weather === 'Clear' || weather === 'Clouds') {
-        roadSelect.value = 'Dry / Normal';
-        rainInput.value = '0';
-        snowInput.value = '0';
-      }
-    }
-
-    /* ── Severity Level Configuration ───────────────── */
-    const LEVEL_CONFIG = {
-      'Very Low':  { cls: 'theme-verylow',  bar: 'linear-gradient(90deg, #059669, #34d399)' },
-      'Low':       { cls: 'theme-low',      bar: 'linear-gradient(90deg, #059669, #34d399)' },
-      'Moderate':  { cls: 'theme-moderate', bar: 'linear-gradient(90deg, #d97706, #fbbf24)' },
-      'High':      { cls: 'theme-high',     bar: 'linear-gradient(90deg, #ea580c, #fb923c)' },
-      'Very High': { cls: 'theme-veryhigh', bar: 'linear-gradient(90deg, #dc2626, #f87171)' },
-      'Severe':    { cls: 'theme-severe',   bar: 'linear-gradient(90deg, #991b1b, #ef4444)' }
-    };
-
-    /* ── Prediction Execution ───────────────────────── */
-    async function executePrediction() {
-      const btn = document.getElementById('btnPredict');
-      const btnText = document.getElementById('btnText');
-      const errorCard = document.getElementById('errorCard');
-      const resultCard = document.getElementById('resultCard');
-
-      errorCard.classList.remove('visible');
-      errorCard.textContent = '';
-
-      // Validate Date & Time
-      const dtRaw = document.getElementById('date_time').value;
-      if (!dtRaw) {
-        showError('Please select a valid date and time.');
-        return;
-      }
-      let isoDateTime = dtRaw;
-      if (isoDateTime.length === 16) isoDateTime += ':00';
-
-      // Validate Temperature
-      const cVal = parseFloat(tempInput.value);
-      if (isNaN(cVal) || cVal < -50 || cVal > 60) {
-        showError('Please enter a realistic ambient temperature between -50°C and 60°C.');
-        return;
-      }
-      const kelvinVal = +(cVal + 273.15).toFixed(2);
-
-      // Model choice
-      const selectedModel = document.querySelector('input[name="model_type"]:checked').value;
-
-      const payload = {
-        observation: {
-          date_time:      isoDateTime,
-          temp:           kelvinVal,
-          rain_1h:        parseFloat(document.getElementById('rain_1h').value) || 0.0,
-          snow_1h:        parseFloat(document.getElementById('snow_1h').value) || 0.0,
-          clouds_all:     parseFloat(document.getElementById('clouds_all').value) || 0.0,
-          weather_main:   document.getElementById('weather_main').value,
-          road_condition: document.getElementById('road_condition').value,
-          holiday:        document.getElementById('holiday').value,
-        },
-        model_type: selectedModel
-      };
-
-      // In-flight state
-      btn.disabled = true;
-      btnText.textContent = 'Forecasting Traffic...';
-
-      try {
-        await resolveActiveApiBase();
-        const resp = await fetch(`${API_BASE}/predict`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(payload)
-        });
-
-        const data = await resp.json();
-
-        if (!resp.ok) {
-          showError(data.detail || (data.message ? data.message : 'Prediction request failed.'));
-          return;
-        }
-
-        renderPredictionResult(data);
-      } catch (err) {
-        showError(
-          isHostedProd
-            ? 'Cloud backend is still waking up or temporarily busy. Please wait a few seconds and try predicting again.'
-            : 'Unable to connect to GeoMind backend. Please ensure the server is running (run: python main.py).'
-        );
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = 'Predict Traffic Volume';
-      }
-    }
-
-    function renderPredictionResult(data) {
-      const resultCard = document.getElementById('resultCard');
-      const volume = Math.round(data.predicted_traffic_volume);
-      const level = data.traffic_level || 'Moderate';
-      const config = LEVEL_CONFIG[level] || LEVEL_CONFIG['Moderate'];
-
-      // Animated number count-up
-      animateVolume(volume);
-
-      // Status Badge
-      const badge = document.getElementById('resBadge');
-      badge.className = 'status-badge ' + config.cls;
-      document.getElementById('resBadgeText').textContent = level;
-
-      // Progress Bar
-      const pct = data.congestion_pct !== undefined ? data.congestion_pct : Math.min(100, Math.round((volume / 7000) * 100));
-      const bar = document.getElementById('resBar');
-      bar.style.background = config.bar;
-      setTimeout(() => {
-        bar.style.width = pct + '%';
-      }, 50);
-
-      // Contextual summary
-      document.getElementById('resSummary').textContent = data.summary || 'Forecast generated from temporal and meteorological telemetry.';
-
-      // Metadata Stats
-      const modelTitle = data.model_used.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-      document.getElementById('resModel').textContent = modelTitle;
-      document.getElementById('resTimestamp').textContent = data.input_datetime.slice(11, 16);
-      document.getElementById('resCongestion').textContent = pct + '% Cap';
-      document.getElementById('resLatency').textContent = data.inference_ms + ' ms';
-
-      // Reset SHAP panel when a new forecast runs so stale attributions are never displayed
-      const shapBox = document.getElementById('shapExplanationBox');
-      const shapBtn = document.getElementById('btnExplainShap');
-      if (shapBox) shapBox.style.display = 'none';
-      if (shapBtn) shapBtn.innerHTML = '<span>🔍</span> Explain Prediction with SHAP';
-
-      resultCard.classList.add('visible');
-      resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    function animateVolume(target) {
-      const el = document.getElementById('resVolume');
-      const duration = 750;
-      const startTime = performance.now();
-
-      function step(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const ease = 1 - Math.pow(1 - progress, 3);
-        const current = Math.round(ease * target);
-        el.textContent = current.toLocaleString();
-
-        if (progress < 1) {
-          requestAnimationFrame(step);
-        } else {
-          el.textContent = target.toLocaleString();
-        }
-      }
-      requestAnimationFrame(step);
-    }
-
-    function showError(msg) {
-      const card = document.getElementById('errorCard');
-      card.innerHTML = '⚠️ <strong>Validation Error:</strong> ' + msg;
-      card.classList.add('visible');
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-
-    /* ── Quick Scenario Presets ─────────────────────── */
-    function applyScenario(type) {
-      const dtInput = document.getElementById('date_time');
-      const tempIn = document.getElementById('temp_celsius');
-      const weatherSelect = document.getElementById('weather_main');
-      const roadSelect = document.getElementById('road_condition');
-      const holidaySelect = document.getElementById('holiday');
-      const rainInput = document.getElementById('rain_1h');
-      const snowInput = document.getElementById('snow_1h');
-      const cloudsInput = document.getElementById('clouds_all');
-
-      if (type === 'rush_morning') {
-        dtInput.value = '2026-10-06T08:00'; // Tuesday 8 AM
-        tempIn.value = 15;
-        weatherSelect.value = 'Clear';
-        roadSelect.value = 'Dry / Normal';
-        holidaySelect.value = 'None';
-        rainInput.value = 0;
-        snowInput.value = 0;
-        cloudsInput.value = 10;
-      } else if (type === 'night_empty') {
-        dtInput.value = '2026-10-06T02:00'; // Tuesday 2 AM
-        tempIn.value = 10;
-        weatherSelect.value = 'Clear';
-        roadSelect.value = 'Dry / Normal';
-        holidaySelect.value = 'None';
-        rainInput.value = 0;
-        snowInput.value = 0;
-        cloudsInput.value = 0;
-      } else if (type === 'midday_flow') {
-        dtInput.value = '2026-10-06T12:00'; // Tuesday 12 PM
-        tempIn.value = 22;
-        weatherSelect.value = 'Clouds';
-        roadSelect.value = 'Dry / Normal';
-        holidaySelect.value = 'None';
-        rainInput.value = 0;
-        snowInput.value = 0;
-        cloudsInput.value = 40;
-      } else if (type === 'rush_evening') {
-        dtInput.value = '2026-10-06T17:00'; // Tuesday 5 PM
-        tempIn.value = 19;
-        weatherSelect.value = 'Clear';
-        roadSelect.value = 'Dry / Normal';
-        holidaySelect.value = 'None';
-        rainInput.value = 0;
-        snowInput.value = 0;
-        cloudsInput.value = 20;
-      } else if (type === 'weekend_sun') {
-        dtInput.value = '2026-10-11T14:00'; // Sunday 2 PM
-        tempIn.value = 23;
-        weatherSelect.value = 'Clear';
-        roadSelect.value = 'Dry / Normal';
-        holidaySelect.value = 'None';
-        rainInput.value = 0;
-        snowInput.value = 0;
-        cloudsInput.value = 15;
-      } else if (type === 'snowstorm') {
-        dtInput.value = '2026-10-06T08:00'; // Tuesday 8 AM
-        tempIn.value = -6;
-        weatherSelect.value = 'Snow';
-        roadSelect.value = 'Snow / Ice Covered';
-        holidaySelect.value = 'None';
-        rainInput.value = 0;
-        snowInput.value = 6;
-        cloudsInput.value = 95;
-      }
-
-      updateTemperature();
-      updateCloudPercentage(cloudsInput.value);
-      executePrediction();
-    }
-
-    // Auto-update prediction when switching model cards if already predicted
-    document.querySelectorAll('input[name="model_type"]').forEach(radio => {
-      radio.addEventListener('change', () => {
-        if (document.getElementById('resultCard').classList.contains('visible')) {
-          executePrediction();
-        }
-      });
-    });
-
-    /* ── AI Assistant Client Logic ───────────────── */
-    let aiChatHistory = [];
-
-    async function checkAiStatus() {
-      try {
-        const res = await fetch(`${API_BASE}/ai/status`);
-        if (res.ok) {
-          const data = await res.json();
-          const pill = document.getElementById('aiStatusPill');
-          if (pill) {
-            if (data.gemini_configured) {
-              pill.textContent = '⚡ Live Gemini (' + data.active_model + ')';
-              pill.style.background = 'rgba(16, 185, 129, 0.15)';
-              pill.style.color = '#34d399';
-              pill.style.borderColor = 'rgba(16, 185, 129, 0.35)';
-            } else {
-              pill.textContent = '🤖 Guided Traffic AI (Offline)';
-              pill.style.background = 'rgba(139, 92, 246, 0.15)';
-              pill.style.color = '#c4b5fd';
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('AI status check failed', e);
-      }
-    }
-
-    async function handleAiChatSubmit(e) {
-      if (e) e.preventDefault();
-      const input = document.getElementById('aiChatInput');
-      const message = input.value.trim();
-      if (!message) return;
-      input.value = '';
-      await executeAiChat(message);
-    }
-
-    function askAiPrompt(promptText) {
-      switchTab('assistant');
-      executeAiChat(promptText);
-    }
-
-    async function executeAiChat(message) {
-      const container = document.getElementById('aiChatContainer');
-      const sendBtn = document.getElementById('aiChatSendBtn');
-      const sendIcon = document.getElementById('aiSendIcon');
-
-      // Append user bubble
-      appendChatBubble('user', message);
-
-      // Append loading indicator
-      const loadingId = 'aiLoadingBubble_' + Date.now();
-      const loadingEl = document.createElement('div');
-      loadingEl.id = loadingId;
-      loadingEl.className = 'ai-msg assistant';
-      loadingEl.innerHTML = `
-        <div class="ai-msg-avatar">🤖</div>
-        <div class="ai-msg-bubble">
-          <div class="ai-typing-indicator">
-            <span class="ai-typing-dot"></span>
-            <span class="ai-typing-dot"></span>
-            <span class="ai-typing-dot"></span>
-          </div>
-        </div>
-      `;
-      container.appendChild(loadingEl);
-      container.scrollTop = container.scrollHeight;
-
-      sendBtn.disabled = true;
-      sendIcon.textContent = '⏳';
-
-      try {
-        const res = await fetch(`${API_BASE}/ai/chat`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: message,
-            history: aiChatHistory.slice(-6)
-          })
-        });
-        const data = await res.json();
-        const loader = document.getElementById(loadingId);
-        if (loader) loader.remove();
-
-        if (res.ok && data.status === 'success') {
-          appendChatBubble('assistant', data.response, data.latency_ms, data.model_used, data.tool_executed, data.is_live_gemini);
-          aiChatHistory.push({ role: 'user', content: message });
-          aiChatHistory.push({ role: 'assistant', content: data.response });
-        } else {
-          appendChatBubble('assistant', '⚠️ ' + (data.detail || 'Could not process query. Please try again.'));
-        }
-      } catch (err) {
-        const loader = document.getElementById(loadingId);
-        if (loader) loader.remove();
-        appendChatBubble('assistant', '⚠️ Network error: Could not reach the GeoMind AI service.');
-      } finally {
-        sendBtn.disabled = false;
-        sendIcon.textContent = '⚡';
-        container.scrollTop = container.scrollHeight;
-      }
-    }
-
-    function formatInlineMarkdown(s) {
-      return s
-        .replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08); padding:2px 6px; border-radius:4px; font-family:\'JetBrains Mono\', monospace; font-size:0.85em; color:#38bdf8;">$1</code>')
-        .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#f8fafc;">$1</strong>')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
-    }
-
-    function formatMarkdownToHtml(rawText) {
-      const escaped = String(rawText || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-      const lines = escaped.split('\n');
-      let html = '';
-      let inUl = false;
-      let inOl = false;
-      let tableRows = [];
-
-      const closeLists = () => {
-        if (inUl) { html += '</ul>'; inUl = false; }
-        if (inOl) { html += '</ol>'; inOl = false; }
-      };
-
-      const flushTable = () => {
-        if (!tableRows.length) return;
-        const rows = tableRows.filter(r => !/^\|[\s\-:|]+\|$/.test(r.trim()));
-        if (rows.length) {
-          html += '<div style="overflow-x:auto; margin:8px 0;"><table style="width:100%; border-collapse:collapse; font-size:0.84rem;">';
-          rows.forEach((r, idx) => {
-            const cells = r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
-            const tag = idx === 0 ? 'th' : 'td';
-            const style = idx === 0
-              ? 'text-align:left; padding:6px 10px; border-bottom:1px solid rgba(255,255,255,0.18); color:#c4b5fd; font-weight:700;'
-              : 'padding:6px 10px; border-bottom:1px solid rgba(255,255,255,0.06); color:#e2e8f0;';
-            html += '<tr>' + cells.map(c => `<${tag} style="${style}">${formatInlineMarkdown(c)}</${tag}>`).join('') + '</tr>';
-          });
-          html += '</table></div>';
-        }
-        tableRows = [];
-      };
-
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (line.startsWith('|') && line.endsWith('|')) {
-          closeLists();
-          tableRows.push(line);
-          continue;
-        }
-        flushTable();
-
-        if (!line) {
-          closeLists();
-          html += '<div style="height:6px;"></div>';
-          continue;
-        }
-        if (/^---+$/.test(line)) {
-          closeLists();
-          html += '<hr style="border:none; border-top:1px solid rgba(255,255,255,0.1); margin:8px 0;"/>';
-          continue;
-        }
-        if (line.startsWith('#### ')) {
-          closeLists();
-          html += `<div style="font-weight:700; font-size:0.9rem; color:#38bdf8; margin:10px 0 4px 0;">${formatInlineMarkdown(line.slice(5))}</div>`;
-          continue;
-        }
-        if (line.startsWith('### ')) {
-          closeLists();
-          html += `<div style="font-weight:800; font-size:1.02rem; color:#c4b5fd; margin:4px 0 6px 0;">${formatInlineMarkdown(line.slice(4))}</div>`;
-          continue;
-        }
-        if (line.startsWith('# ')) {
-          closeLists();
-          html += `<div style="font-weight:800; font-size:1.1rem; color:#ffffff; margin:4px 0 8px 0;">${formatInlineMarkdown(line.slice(2))}</div>`;
-          continue;
-        }
-        const ulMatch = line.match(/^[-*•]\s+(.*)$/);
-        if (ulMatch) {
-          if (inOl) { html += '</ol>'; inOl = false; }
-          if (!inUl) { html += '<ul style="margin:4px 0 6px 0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">'; inUl = true; }
-          html += `<li style="line-height:1.55;">${formatInlineMarkdown(ulMatch[1])}</li>`;
-          continue;
-        }
-        const olMatch = line.match(/^\d+\.\s+(.*)$/);
-        if (olMatch) {
-          if (inUl) { html += '</ul>'; inUl = false; }
-          if (!inOl) { html += '<ol style="margin:4px 0 6px 0; padding-left:20px; display:flex; flex-direction:column; gap:4px;">'; inOl = true; }
-          html += `<li style="line-height:1.55;">${formatInlineMarkdown(olMatch[1])}</li>`;
-          continue;
-        }
-
-        closeLists();
-        html += `<div style="line-height:1.6; margin-bottom:4px;">${formatInlineMarkdown(line)}</div>`;
-      }
-
-      flushTable();
-      closeLists();
-      return html;
-    }
-
-    const TOOL_DISPLAY_NAMES = {
-      execute_traffic_prediction: 'XGBoost Forecast + SHAP',
-      execute_shap_explanation: 'SHAP Attribution',
-      execute_model_comparison: 'Model Comparison',
-      execute_traffic_analytics: 'Telemetry Analytics',
-    };
-
-    function appendChatBubble(role, text, latencyMs, modelUsed, toolExecuted, isLiveGemini) {
-      const container = document.getElementById('aiChatContainer');
-      const el = document.createElement('div');
-      el.className = `ai-msg ${role}`;
-      const avatar = role === 'user' ? '👤' : '🤖';
-
-      const formatted = role === 'user'
-        ? text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')
-        : formatMarkdownToHtml(text);
-
-      let meta = '';
-      if (role === 'assistant') {
-        const niceTool = TOOL_DISPLAY_NAMES[toolExecuted] || toolExecuted;
-        const toolBadge = niceTool
-          ? `<span style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3); border-radius:4px; padding:2px 6px; margin-right:6px;">✓ ${niceTool}</span>`
-          : '';
-        const modeLabel = isLiveGemini ? 'Gemini AI' : 'Offline Mode';
-        meta = `<div style="font-size:0.7rem; color:var(--text-dim); margin-top:8px; font-family:'JetBrains Mono', monospace; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">${toolBadge}<span>⚡ ${latencyMs || 0}ms • ${modeLabel}</span></div>`;
-      }
-
-      el.innerHTML = `
-        <div class="ai-msg-avatar">${avatar}</div>
-        <div class="ai-msg-bubble">
-          ${formatted}
-          ${meta}
-        </div>
-      `;
-      container.appendChild(el);
-      container.scrollTop = container.scrollHeight;
-    }
-
-    /* ── SHAP Explainability Visualizer ───────────── */
-    async function toggleShapExplanation() {
-      const box = document.getElementById('shapExplanationBox');
-      const btn = document.getElementById('btnExplainShap');
-      const summaryEl = document.getElementById('shapSummaryText');
-      const barsEl = document.getElementById('shapBarsContainer');
-
-      if (box.style.display === 'block') {
-        box.style.display = 'none';
-        btn.innerHTML = '<span>🔍</span> Explain Prediction with SHAP';
-        return;
-      }
-
-      box.style.display = 'block';
-      btn.innerHTML = '<span>⏳</span> Computing SHAP Attributions...';
-      if (summaryEl) summaryEl.textContent = '⏳ Computing SHAP feature attributions for your current forecast...';
-      if (barsEl) barsEl.innerHTML = '';
-
-      try {
-        await resolveActiveApiBase();
-
-        const dtEl = document.getElementById('date_time');
-        let dt = (dtEl && dtEl.value) ? dtEl.value : '2026-10-01T08:00:00';
-        if (dt.length === 16) dt += ':00';
-
-        const parsedTemp = parseFloat(document.getElementById('temp_celsius')?.value);
-        const temp = Number.isNaN(parsedTemp) ? 20.0 : parsedTemp;
-        const weather = document.getElementById('weather_main')?.value || 'Clear';
-        const parsedRain = parseFloat(document.getElementById('rain_1h')?.value);
-        const rain = Number.isNaN(parsedRain) ? 0.0 : parsedRain;
-        const parsedSnow = parseFloat(document.getElementById('snow_1h')?.value);
-        const snow = Number.isNaN(parsedSnow) ? 0.0 : parsedSnow;
-        const parsedClouds = parseFloat(document.getElementById('clouds_all')?.value);
-        const clouds = Number.isNaN(parsedClouds) ? 20.0 : parsedClouds;
-        const holiday = document.getElementById('holiday')?.value || 'None';
-
-        const res = await fetch(`${API_BASE}/ai/explain`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            date_time: dt,
-            temp: temp,
-            weather_main: weather,
-            rain_1h: rain,
-            snow_1h: snow,
-            clouds_all: clouds,
-            holiday: holiday,
-            top_n: 6
-          })
-        });
-        const data = await res.json();
-        if (res.ok && data.status === 'success') {
-          renderShapVisualizer(data);
-          btn.innerHTML = '<span>✕</span> Hide SHAP Explanation';
-        } else {
-          if (summaryEl) summaryEl.textContent = '⚠️ Could not compute SHAP: ' + (data.detail || 'Internal error');
-          btn.innerHTML = '<span>🔍</span> Retry SHAP Explanation';
-        }
-      } catch (err) {
-        if (summaryEl) summaryEl.textContent = '⚠️ Network error fetching SHAP explanation.';
-        btn.innerHTML = '<span>🔍</span> Retry SHAP Explanation';
-      }
-    }
-
-    function renderShapVisualizer(data) {
-      document.getElementById('shapBaseValPill').textContent = `Baseline (E[X]): ${data.base_value.toLocaleString()} veh/hr`;
-      document.getElementById('shapSummaryText').innerHTML = formatMarkdownToHtml(data.natural_language_explanation);
-
-      const container = document.getElementById('shapBarsContainer');
-      container.innerHTML = '';
-
-      const maxVal = Math.max(...data.feature_contributions.map(f => f.abs_magnitude), 1.0);
-
-      data.feature_contributions.forEach(f => {
-        const isPos = f.shap_value >= 0;
-        const barWidth = Math.min(100, Math.round((f.abs_magnitude / maxVal) * 100));
-        const barColor = isPos ? 'linear-gradient(90deg, #10b981 0%, #06b6d4 100%)' : 'linear-gradient(90deg, #f59e0b 0%, #f43f5e 100%)';
-        const sign = isPos ? '+' : '';
-
-        const row = document.createElement('div');
-        row.style.cssText = 'background:rgba(255,255,255,0.03); border-radius:8px; padding:10px 14px; border:1px solid rgba(255,255,255,0.06);';
-        row.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:0.84rem;">
-            <span style="font-weight:700; color:var(--text);">${f.feature}</span>
-            <span style="font-family:\'JetBrains Mono\', monospace; font-weight:700; color:${isPos ? '#34d399' : '#fb7185'};">
-              ${sign}${f.shap_value.toLocaleString()} veh/hr
-            </span>
-          </div>
-          <div style="background:rgba(255,255,255,0.08); border-radius:999px; height:8px; overflow:hidden; margin-bottom:6px;">
-            <div style="width:${barWidth}%; height:100%; background:${barColor}; border-radius:999px; transition:width 0.4s ease;"></div>
-          </div>
-          <div style="font-size:0.75rem; color:var(--text-dim); line-height:1.4;">${f.description}</div>
-        `;
-        container.appendChild(row);
-      });
-    }
-
-    /* ── What-If Scenario Simulator Client Logic ─── */
-    function loadSimPreset(presetKey) {
-      if (presetKey === 'rush_vs_storm') {
-        document.getElementById('simA_dt').value = '2026-10-01T08:00';
-        document.getElementById('simA_temp').value = '20';
-        document.getElementById('simA_weather').value = 'Clear';
-        document.getElementById('simA_rain').value = '0';
-
-        document.getElementById('simB_dt').value = '2026-10-01T08:00';
-        document.getElementById('simB_temp').value = '12';
-        document.getElementById('simB_weather').value = 'Thunderstorm';
-        document.getElementById('simB_rain').value = '20';
-      } else if (presetKey === 'peak_vs_night') {
-        document.getElementById('simA_dt').value = '2026-10-01T08:00';
-        document.getElementById('simA_temp').value = '18';
-        document.getElementById('simA_weather').value = 'Clear';
-        document.getElementById('simA_rain').value = '0';
-
-        document.getElementById('simB_dt').value = '2026-10-01T02:00';
-        document.getElementById('simB_temp').value = '10';
-        document.getElementById('simB_weather').value = 'Clear';
-        document.getElementById('simB_rain').value = '0';
-      } else if (presetKey === 'temp_drop') {
-        document.getElementById('simA_dt').value = '2026-10-01T14:00';
-        document.getElementById('simA_temp').value = '25';
-        document.getElementById('simA_weather').value = 'Clear';
-        document.getElementById('simA_rain').value = '0';
-
-        document.getElementById('simB_dt').value = '2026-10-01T14:00';
-        document.getElementById('simB_temp').value = '-5';
-        document.getElementById('simB_weather').value = 'Snow';
-        document.getElementById('simB_rain').value = '0';
-      }
-      runScenarioSimulation();
-    }
-
-    async function runScenarioSimulation() {
-      const btn = document.getElementById('btnRunSim');
-      const card = document.getElementById('simResultsCard');
-      btn.disabled = true;
-      btn.textContent = '⏳ Running Multi-Scenario Inference...';
-
-      const aTempRaw = parseFloat(document.getElementById('simA_temp').value);
-      const aRainRaw = parseFloat(document.getElementById('simA_rain').value);
-      const aWeather = document.getElementById('simA_weather').value || 'Clear';
-      const scenarioA = {
-        name: 'Scenario A (Baseline)',
-        date_time: document.getElementById('simA_dt').value || '2026-10-01T08:00',
-        temp: Number.isNaN(aTempRaw) ? 20.0 : aTempRaw,
-        weather_main: aWeather,
-        rain_1h: Number.isNaN(aRainRaw) ? 0.0 : aRainRaw,
-        snow_1h: aWeather === 'Snow' ? 4.0 : 0.0,
-        clouds_all: aWeather === 'Clear' ? 20.0 : 75.0,
-        holiday: 'None',
-        model_type: 'xgboost'
-      };
-
-      const bTempRaw = parseFloat(document.getElementById('simB_temp').value);
-      const bRainRaw = parseFloat(document.getElementById('simB_rain').value);
-      const bWeather = document.getElementById('simB_weather').value || 'Rain';
-      const scenarioB = {
-        name: 'Scenario B (Counterfactual)',
-        date_time: document.getElementById('simB_dt').value || '2026-10-01T08:00',
-        temp: Number.isNaN(bTempRaw) ? 12.0 : bTempRaw,
-        weather_main: bWeather,
-        rain_1h: Number.isNaN(bRainRaw) ? 15.0 : bRainRaw,
-        snow_1h: bWeather === 'Snow' ? 4.0 : 0.0,
-        clouds_all: bWeather === 'Clear' ? 20.0 : 85.0,
-        holiday: 'None',
-        model_type: 'xgboost'
-      };
-
-      try {
-        const res = await fetch(`${API_BASE}/ai/scenario`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scenario_a: scenarioA, scenario_b: scenarioB })
-        });
-        const data = await res.json();
-        if (res.ok && data.status === 'success') {
-          card.style.display = 'block';
-
-          const d = data.comparison_delta;
-          const pill = document.getElementById('simDeltaPill');
-          const isPos = d.volume_delta_veh_hr >= 0;
-          pill.textContent = `Δ ${isPos ? '+' : ''}${d.volume_delta_veh_hr.toLocaleString()} veh/hr (${isPos ? '+' : ''}${d.percent_change}%)`;
-          pill.style.background = isPos ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)';
-          pill.style.color = isPos ? '#f87171' : '#34d399';
-          pill.style.border = `1px solid ${isPos ? 'rgba(239,68,68,0.3)' : 'rgba(16,185,129,0.3)'}`;
-
-          document.getElementById('simA_vol').textContent = `${data.scenario_a.predicted_volume.toLocaleString()} veh/hr`;
-          document.getElementById('simA_meta').textContent = `${data.scenario_a.traffic_level} • ${data.scenario_a.congestion_capacity_pct}% Capacity`;
-
-          document.getElementById('simB_vol').textContent = `${data.scenario_b.predicted_volume.toLocaleString()} veh/hr`;
-          document.getElementById('simB_meta').textContent = `${data.scenario_b.traffic_level} • ${data.scenario_b.congestion_capacity_pct}% Capacity`;
-
-          document.getElementById('simExplanation').innerHTML = formatMarkdownToHtml(data.ai_explanation);
-        } else {
-          alert('Scenario simulation failed: ' + (data.detail || 'Error'));
-        }
-      } catch (err) {
-        alert('Network error communicating with /ai/scenario');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '⚡ Simulate & Compare Scenarios';
-      }
-    }
-
-    /* ── AI Intelligence Reports Client Logic ─────── */
-    async function generateAiReport() {
-      const btn = document.getElementById('btnGenerateReport');
-      const card = document.getElementById('aiReportCard');
-      const content = document.getElementById('aiReportContent');
-      const icon = document.getElementById('reportIcon');
-
-      card.style.display = 'block';
-      content.innerHTML = '<div style="display:flex; align-items:center; gap:8px; color:#38bdf8;"><span>⏳</span> Compiling telemetry and synthesizing executive intelligence report...</div>';
-      btn.disabled = true;
-      icon.textContent = '⏳';
-
-      try {
-        const res = await fetch(`${API_BASE}/ai/report?limit=200`);
-        const data = await res.json();
-        if (res.ok && data.status === 'success') {
-          content.innerHTML = formatMarkdownToHtml(data.report_markdown);
-        } else {
-          content.textContent = '⚠️ ' + (data.summary || data.detail || 'Could not generate report.');
-        }
-      } catch (err) {
-        content.textContent = '⚠️ Network error loading executive report.';
-      } finally {
-        btn.disabled = false;
-        icon.textContent = '📑';
-      }
-    }
-  </script>
 </body>
 </html>

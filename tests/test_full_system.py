@@ -26,8 +26,9 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from fastapi.testclient import TestClient
-from api.main import app
+
 from api.firestore_client import TELEMETRY_FILE
+from api.main import app
 from api.storage_client import MIRROR_ROOT
 
 client = TestClient(app)

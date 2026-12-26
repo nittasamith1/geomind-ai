@@ -7,6 +7,8 @@ In real-world deployment, an end user or planning authority looking to forecast 
 
 Therefore, GeoMind formulates the forecasting task to estimate traffic volume purely from **known deterministic temporal signals** and **observable meteorological forecasts**:
 
+![GeoMind End-to-End Methodology Pipeline](images/methodology_flowchart.png)
+
 $$\hat{y}_{t} = f\left(\mathbf{z}_{t}, \mathbf{w}_{t}\right)$$
 
 Where:

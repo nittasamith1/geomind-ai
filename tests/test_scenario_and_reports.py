@@ -10,16 +10,16 @@ Validates:
 
 import sys
 from pathlib import Path
-import pytest
+
 from fastapi.testclient import TestClient
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from api.main import app
-from ai.simulator import simulate_scenario_comparison
 from ai.reporter import generate_ai_traffic_report
+from ai.simulator import simulate_scenario_comparison
+from api.main import app
 
 client = TestClient(app)
 

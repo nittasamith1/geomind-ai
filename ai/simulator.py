@@ -2,12 +2,13 @@
 GeoMind AI — What-If Traffic Scenario Simulator.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict
+
 from pydantic import BaseModel, Field
 
-from ai.tools import execute_traffic_prediction
 from ai.llm import synthesize_with_gemini
 from ai.prompts import SYSTEM_PROMPT
+from ai.tools import execute_traffic_prediction
 
 
 class ScenarioDefinition(BaseModel):

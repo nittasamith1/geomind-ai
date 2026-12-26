@@ -3,11 +3,11 @@ GeoMind AI — Traffic Assistant Service Entrypoint.
 """
 
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 
-from src.logger import logger
 from ai.llm import get_llm, is_llm_configured
 from ai.workflow import run_traffic_workflow
+from src.logger import logger
 
 
 class TrafficAssistant:

@@ -11,6 +11,7 @@ Validates:
 
 import sys
 from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -18,14 +19,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from api.main import app
+from ai.assistant import get_traffic_assistant
+from ai.llm import GeminiChatModel, get_llm
 from ai.prompts import (
-    SYSTEM_PROMPT,
-    get_chat_prompt_template,
     format_conversation_history,
+    get_chat_prompt_template,
 )
-from ai.llm import GeminiChatModel, get_llm, is_llm_configured
-from ai.assistant import TrafficAssistant, get_traffic_assistant
+from api.main import app
 
 client = TestClient(app)
 

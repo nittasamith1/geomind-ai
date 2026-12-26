@@ -25,10 +25,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from api.main import app, limiter
 from api.firestore_client import TELEMETRY_FILE
+from api.main import app, limiter
 from api.prediction import load_all_models
-
 
 PREDICT_PAYLOAD = {
     "observation": {

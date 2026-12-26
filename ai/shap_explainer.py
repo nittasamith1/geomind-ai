@@ -5,17 +5,17 @@ Computes exact local feature attributions using shap.TreeExplainer on the
 trained XGBoost model (R²=0.9570, MAE=243.22 veh/hr).
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 import shap
 
-from src.logger import logger
 import api.prediction as pred
-from src.data_preprocessing import get_feature_columns
-from src.feature_engineering import engineer_features
 from ai.llm import synthesize_with_gemini
 from ai.prompts import SYSTEM_PROMPT
-
+from src.data_preprocessing import get_feature_columns
+from src.feature_engineering import engineer_features
+from src.logger import logger
 
 FEATURE_HUMAN_NAMES = {
     "hour": "Hour of Day",

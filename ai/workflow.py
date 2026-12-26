@@ -8,20 +8,20 @@ and compiled StateGraph pipeline:
 
 import time
 from datetime import datetime, timezone
-from typing import TypedDict, Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional, TypedDict
 
-from langgraph.graph import StateGraph, END
+from langgraph.graph import END, StateGraph
 
-from src.logger import logger
-from ai.intent import classify_user_intent, TrafficIntent
+from ai.intent import TrafficIntent, classify_user_intent
+from ai.llm import DEFAULT_MODEL, asynthesize_with_gemini, get_llm, is_llm_configured
+from ai.prompts import SYSTEM_PROMPT, format_conversation_history, get_chat_prompt_template
 from ai.tools import (
-    execute_traffic_prediction,
-    execute_shap_explanation,
     execute_model_comparison,
+    execute_shap_explanation,
     execute_traffic_analytics,
+    execute_traffic_prediction,
 )
-from ai.llm import get_llm, is_llm_configured, asynthesize_with_gemini, DEFAULT_MODEL
-from ai.prompts import SYSTEM_PROMPT, get_chat_prompt_template, format_conversation_history
+from src.logger import logger
 
 
 class TrafficWorkflowState(TypedDict, total=False):
@@ -122,7 +122,6 @@ async def response_node(state: TrafficWorkflowState) -> Dict[str, Any]:
 
     if pred_data and pred_data.get("status") == "success":
         w = pred_data["weather"]
-        m = pred_data["model_used"].upper()
         dt_clean = pred_data["target_datetime"].replace("T", " ")[:16]
         lines = [
             "### 🚦 GeoMind Traffic Forecast\n",

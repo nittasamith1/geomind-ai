@@ -1,6 +1,6 @@
 import sys
-import tempfile
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -9,8 +9,8 @@ project_root = Path(__file__).resolve().parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
+from src.data_preprocessing import fit_preprocessor, transform
 from src.feature_engineering import engineer_features
-from src.data_preprocessing import fit_preprocessor, transform, get_feature_columns
 
 
 def make_hourly_df(n=80, seed=0):

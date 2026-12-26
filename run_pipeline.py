@@ -21,7 +21,6 @@ if str(project_root) not in sys.path:
 from src.data_ingestion import run_data_ingestion
 from src.train_ml import train_models
 
-
 if __name__ == "__main__":
     print("=" * 60)
     print("  Step 1: Data Ingestion")
